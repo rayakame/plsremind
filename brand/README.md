@@ -1,0 +1,49 @@
+# Logo
+
+The plsremind logo is a speech bubble with "pls" in it. The wordmark puts "remind" next to it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="export/wordmark-dark.svg">
+  <img alt="plsremind" src="export/wordmark.svg" width="400">
+</picture>
+
+## Files
+
+| File | Use |
+|---|---|
+| `export/icon.svg`, `export/icon-512.png` | the mark on its own |
+| `export/favicon-32.png` | favicon at 32 px |
+| `export/favicon-16.png`, `export/icon-small.svg` | favicon at 16 px: the bubble with three dots, since "pls" can't be read that small |
+| `export/icon-180.png`, `export/icon-192.png` | touch and app icons |
+| `export/avatar.svg`, `export/avatar-1024.png` | avatar for the Discord bot and other places that crop to a circle |
+| `export/wordmark.svg`, `export/wordmark@2x.png` | wordmark on light backgrounds |
+| `export/wordmark-dark.svg`, `export/wordmark-dark@2x.png` | wordmark on dark backgrounds |
+
+Every export has a transparent background except the avatar.
+
+## Colours
+
+| | |
+|---|---|
+| Indigo `#5b5bf0` | the bubble, on light and dark backgrounds |
+| White `#ffffff` | "pls" in the bubble |
+| Ink `#18181b` | "remind" on light backgrounds |
+| Light `#f4f4f5` | "remind" on dark backgrounds |
+
+The avatar swaps the bubble and the background: a white bubble with "pls" in indigo on an indigo square.
+
+## Editing
+
+`plsremind-logo.vectorcraft` is the source, with one artboard per variant. Edit it in VectorCraft, then
+regenerate and check the exports:
+
+```sh
+./export.sh
+python3 check.py
+```
+
+`export.sh` needs `vectorcraft-cli` and Python 3, `check.py` only Python 3. The letters are outlines set in Inter Display Black
+([Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1)); the font is only needed to set new text.
+
+In the icon the bubble and the letters are separate shapes, named `bubble`, `p`, `l` and `s`. The SVGs keep
+these names as ids.
