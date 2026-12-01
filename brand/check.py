@@ -24,6 +24,7 @@ PNGS = {
     "icon-192.png": (192, 192),
     "icon-512.png": (512, 512),
     "avatar-1024.png": (1024, 1024),
+    "avatar-180.png": (180, 180),
     "wordmark@2x.png": (2254, 880),
     "wordmark-dark@2x.png": (2254, 880),
 }

@@ -25,5 +25,6 @@ png icon-180.png 0 0.3515625
 png icon-192.png 0 0.375
 png icon-512.png 0 1
 png avatar-1024.png 4 1
+png avatar-180.png 4 0.17578125
 png wordmark@2x.png 2 2
 png wordmark-dark@2x.png 3 2

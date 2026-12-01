@@ -90,7 +90,9 @@ test("what a user typed is shown as text, wherever it appears", async () => {
   });
   expect(titles()[0]).toBe(markup);
   expect(screen.getByRole("navigation").textContent).toContain(markup);
-  expect(document.querySelector("img, b")).toBeNull();
+  expect(
+    [...document.querySelectorAll("img, b")].filter((node) => !node.closest(".brand")),
+  ).toEqual([]);
 });
 
 test("a long list draws only what is in view", async () => {

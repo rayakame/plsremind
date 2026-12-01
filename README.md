@@ -1,5 +1,10 @@
 # plsremind
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/export/wordmark-dark.svg">
+  <img alt="plsremind" src="brand/export/wordmark.svg" width="320">
+</picture>
+
 plsremind keeps your todos and deadlines in one place and reminds you about them.
 It is self-hostable and built around a documented API, so you can connect your own
 tools to it the same way you would write a bot.
