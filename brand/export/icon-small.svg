@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64">
+  <title>icon-small</title>
+  <g id="icon-small">
+    <path id="bubble" d="M10 12 L54 12 C59.523 12 64 16.477 64 22 L64 42 C64 47.523 59.523 52 54 52 L24 52 L11 62 L11 52 L10 52 C4.477 52 0 47.523 0 42 L0 22 C0 16.477 4.477 12 10 12 Z" fill="#5b5bf0"/>
+    <circle id="dot-1" cx="16" cy="32" r="4" fill="#ffffff"/>
+    <circle id="dot-2" cx="32" cy="32" r="4" fill="#ffffff"/>
+    <circle id="dot-3" cx="48" cy="32" r="4" fill="#ffffff"/>
+  </g>
+</svg>
