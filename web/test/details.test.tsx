@@ -296,7 +296,9 @@ test("names of subitems are shown as text", async () => {
   });
   expect(panel.getAllByDisplayValue(markup)).toHaveLength(2);
   expect((panel.getByLabelText("Note") as HTMLTextAreaElement).value).toBe(markup);
-  expect(document.querySelector("img")).toBeNull();
+  expect([...document.querySelectorAll("img")].filter((node) => !node.closest(".brand"))).toEqual(
+    [],
+  );
 });
 
 test("what was typed is saved when the field goes away with the cursor still in it", async () => {

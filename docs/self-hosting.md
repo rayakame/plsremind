@@ -127,7 +127,9 @@ through the API and the gateway only, and keeps a small SQLite file of its own.
    allow both "User Install" and "Guild Install" and keep the scope `applications.commands`
    for both. Set the Install Link to "Custom URL" with `https://todo.example.com/link/discord`,
    so that adding the app in Discord links the account in plsremind too. Under Bot, create a
-   token. The bot needs no privileged intents.
+   token. The bot needs no privileged intents. For the plsremind look, upload
+   [`brand/export/avatar-1024.png`](../brand/export/avatar-1024.png) as the App Icon under
+   General Information and as the bot's icon under Bot.
 2. **Let people link their Discord account** with the same application. Configure the
    login provider `discord` as described above with `"link_enabled": true`, with the client
    ID and secret under OAuth2. Once the bot is an app with this Application ID (next step),

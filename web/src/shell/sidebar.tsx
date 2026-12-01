@@ -15,7 +15,6 @@ import { routes } from "./router.js";
 export function Sidebar(props: { open: boolean; onNavigate: () => void }) {
   const t = useT();
   const hub = useHub();
-  const { info } = hub;
   const session = useSessionStore();
   const profile = useProfile();
   const lists = useLists();
@@ -35,7 +34,10 @@ export function Sidebar(props: { open: boolean; onNavigate: () => void }) {
 
   return (
     <nav className={props.open ? "side open" : "side"} aria-label={t("nav.label")}>
-      <div className="brand">{info.name}</div>
+      <div className="brand">
+        <img className="brand-light" src="/wordmark.svg" alt="plsremind" />
+        <img className="brand-dark" src="/wordmark-dark.svg" alt="plsremind" />
+      </div>
       {link(routes.items, t("nav.all"), items.length)}
       {link(routes.calendar, t("nav.calendar"))}
       <h2 className="label">{t("nav.lists")}</h2>

@@ -26,6 +26,17 @@ test("the sidebar shows the lists with their open items", async () => {
   expect(within(nav).getByRole("link", { name: "Settings" })).toBeTruthy();
 });
 
+test("the sidebar shows the wordmark for either theme, whatever the instance is called", async () => {
+  await renderApp({ info: { name: "Family" } });
+  const nav = screen.getByRole("navigation");
+  const marks = within(nav).getAllByRole("img", { name: "plsremind" });
+  expect(marks.map((mark) => mark.getAttribute("src"))).toEqual([
+    "/wordmark.svg",
+    "/wordmark-dark.svg",
+  ]);
+  expect(within(nav).queryByText("Family")).toBeNull();
+});
+
 test("a lost connection is said quietly and the data stays", async () => {
   const app = await renderApp();
   expect(screen.queryByText(/Reconnecting/)).toBeNull();

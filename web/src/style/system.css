@@ -198,9 +198,17 @@ textarea {
 
 .brand {
   padding: var(--s2) var(--s3) var(--s4);
-  font-size: var(--t3);
-  line-height: var(--t3-line);
-  font-weight: 600;
+}
+
+.brand img {
+  display: block;
+  width: auto;
+  height: var(--h);
+}
+
+[data-theme="dark"] .brand-light,
+:root:not([data-theme="dark"]) .brand-dark {
+  display: none;
 }
 
 .nav {
