@@ -364,8 +364,9 @@ jobs:
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
+          # Without ./ npm reads pack/name.tgz as a GitHub repository.
           if [ -n "$TAG" ]; then
-            npm publish pack/*.tgz --tag "$TAG"
+            npm publish ./pack/*.tgz --tag "$TAG"
           else
-            npm publish pack/*.tgz
+            npm publish ./pack/*.tgz
           fi
