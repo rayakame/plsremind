@@ -1,0 +1,110 @@
+name: site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/site.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: site/go.mod
+          cache: false
+      - name: Formatted
+        run: test -z "$(gofmt -l .)" || { gofmt -l . >&2; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  image:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/plsremind-site
+      PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: The image serves the page and answers its health check
+        run: |
+          docker buildx build --load --platform linux/amd64 -t plsremind-site:candidate site
+          docker run -d --name site -p 127.0.0.1:8080:8080 -e PLSREMIND_SITE_DISCORD_URL=https://discord.gg/example plsremind-site:candidate
+          for _ in $(seq 1 20); do
+            docker exec site /plsremind-site health && break
+            sleep 1
+          done
+          docker exec site /plsremind-site health
+          page="$(curl -fsS http://127.0.0.1:8080/)"
+          grep -q 'href="https://discord.gg/example"' <<< "$page"
+          grep -q 'href="https://app.plsremind.com"' <<< "$page"
+          [ "$(docker inspect site --format '{{.Config.User}}')" = 65532 ]
+      - name: The log on failure
+        if: failure()
+        run: docker logs site || true
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: env.PUBLISH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=main
+            type=sha,format=long,prefix=
+          labels: |
+            org.opencontainers.image.title=plsremind-site
+            org.opencontainers.image.description=The product page of plsremind.com
+            org.opencontainers.image.licenses=MIT
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: site
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          push: ${{ env.PUBLISH == 'true' }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=site
+          cache-to: type=gha,mode=max,scope=site
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: env.PUBLISH == 'true'
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true

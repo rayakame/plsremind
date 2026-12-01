@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>plsremind · Todos and deadlines, reminded on time</title>
+<meta name="description" content="plsremind keeps your todos and deadlines in one place and messages you in Discord when they are due. Open source and self-hostable.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://plsremind.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://plsremind.com/">
+<meta property="og:title" content="plsremind · Forget it. We won't.">
+<meta property="og:description" content="Your todos and deadlines in one place, and a message in Discord when they are due.">
+<meta property="og:image" content="https://plsremind.com/static/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{asset "img/icon.svg"}}" type="image/svg+xml">
+<link rel="icon" href="{{asset "img/favicon-32.png"}}" sizes="32x32" type="image/png">
+<link rel="icon" href="{{asset "img/favicon-16.png"}}" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="{{asset "img/apple-touch-icon.png"}}">
+<link rel="preload" href="{{asset "fonts/inter-latin-wght.woff2"}}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{asset "styles.css"}}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="logo" href="/" aria-label="plsremind home">
+      <picture>
+        <source srcset="{{asset "img/wordmark-dark.svg"}}" media="(prefers-color-scheme: dark)">
+        <img src="{{asset "img/wordmark.svg"}}" alt="plsremind" width="102" height="40">
+      </picture>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="https://github.com/rayakame/plsremind">GitHub</a>
+      {{if .DiscordURL}}<a href="{{.DiscordURL}}">Support Discord</a>{{end}}
+      <a class="nav-cta" href="{{.DashboardURL}}">Open <span class="keep">dashboard<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap" aria-labelledby="title">
+    <h1 id="title"><span>Forget it.</span> <span>We won't.</span></h1>
+    <div class="hero-side">
+      <p class="lead">Put down what's due once, in the dashboard or with <code>/remind</code> in Discord. plsremind keeps the list and messages you when it's time.</p>
+      <div class="actions">
+        <a class="button button-ink" href="{{.DashboardURL}}">Open dashboard</a>
+        {{if .DiscordURL}}<a class="button button-line" href="{{.DiscordURL}}">Join the Discord</a>{{end}}
+      </div>
+    </div>
+  </section>
+
+  <section class="week wrap" aria-label="A week of deadlines, with each reminder arriving on time">
+    <div class="week-scroll">
+      <div class="week-track">
+        <ol class="days" aria-hidden="true">
+          <li>MON<span class="date"> 7</span></li><li>TUE<span class="date"> 8</span></li><li>WED<span class="date"> 9</span></li><li>THU<span class="date"> 10</span></li><li>FRI<span class="date"> 11</span></li><li>SAT<span class="date"> 12</span></li><li>SUN<span class="date"> 13</span></li>
+        </ol>
+        <div class="axis" aria-hidden="true"></div>
+        <div class="now" aria-hidden="true"><span>NOW</span></div>
+
+        <div class="event event-bill">
+          <span class="stem"></span>
+          <span class="dot"></span>
+          <p class="bubble bubble-bill"><strong>Pay the <span class="wide">phone </span>bill</strong><small>Due today at 9:00</small></p>
+        </div>
+
+        <div class="event event-landlord">
+          <span class="dot dot-open"></span>
+          <p class="label"><strong>Call the landlord</strong><span class="mono">TUE · FOLLOW-UP DAILY</span></p>
+        </div>
+
+        <div class="event event-thesis-reminder">
+          <span class="stem"></span>
+          <span class="tick"></span>
+          <p class="bubble bubble-thesis"><strong>Thesis draft</strong><small>Due tomorrow<span class="date"> at 17:00</span></small></p>
+        </div>
+
+        <div class="event event-thesis">
+          <span class="dot"></span>
+          <p class="label"><strong>Thesis draft</strong><span class="mono">FRI 17:00</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="steps" aria-labelledby="how">
+    <div class="wrap steps-grid">
+      <h2 id="how">Three steps, and the middle one isn't yours.</h2>
+      <div class="step">
+        <span class="step-number">01</span>
+        <h3>Write it down</h3>
+        <p>A todo or a deadline, in the dashboard or straight from Discord with <code>/remind</code> and <code>/deadline</code>.</p>
+      </div>
+      <div class="step step-accent">
+        <span class="step-number">02</span>
+        <h3>Get the nudge</h3>
+        <p>A message in your Discord DMs before it's due and when it's due. Still open after that? plsremind can keep asking for a week, daily or twice a day. Early reminders and follow-ups wait until your quiet hours are over.</p>
+      </div>
+      <div class="step">
+        <span class="step-number">03</span>
+        <h3>Tick it off</h3>
+        <p>Done, right from the message. Or snooze it, or open it in the dashboard. Everything stays in sync.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="build" aria-labelledby="build">
+    <div class="wrap build-grid">
+      <div class="build-text">
+        <h2 id="build">Open source. Yours to build on.</h2>
+        <p>Run your own instance with Docker, or connect your own tools through the REST API and the live gateway. MIT licensed.</p>
+        <a class="build-link" href="https://github.com/rayakame/plsremind">Read the code on <span class="keep">GitHub<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+      </div>
+      <ul class="commands">
+        <li><code><span class="prompt" aria-hidden="true">$ </span>pip install plsremind</code><span>Python</span></li>
+        <li><code><span class="prompt" aria-hidden="true">$ </span>npm install plsremind</code><span>TypeScript</span></li>
+        <li><code><span class="prompt" aria-hidden="true">$ </span>docker compose up -d</code><span>Self-host</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="start wrap" aria-labelledby="start">
+    <h2 id="start">Start with the one thing you'd forget.</h2>
+    <div class="actions">
+      <a class="button button-accent" href="{{.DashboardURL}}">Open dashboard</a>
+      {{if .DiscordURL}}<a class="text-link" href="{{.DiscordURL}}">Questions? Ask in the support <span class="keep">Discord<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>{{end}}
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <picture>
+      <source srcset="{{asset "img/wordmark-dark.svg"}}" media="(prefers-color-scheme: dark)">
+      <img src="{{asset "img/wordmark.svg"}}" alt="plsremind" width="72" height="28">
+    </picture>
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="{{.DashboardURL}}">DASHBOARD</a>
+      <a href="https://github.com/rayakame/plsremind">GITHUB</a>
+      {{if .DiscordURL}}<a href="{{.DiscordURL}}">DISCORD</a>{{end}}
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
