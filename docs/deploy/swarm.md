@@ -103,7 +103,7 @@ service of its own to your copy of `stack.yaml`, next to `discord`:
 
 ```yaml
   discord-team:
-    image: ghcr.io/rayakame/plsremind-discord:0.0
+    image: ghcr.io/rayakame/plsremind-discord:0.1
     stop_grace_period: 20s
     environment:
       DISCORD_TOKEN: ${DISCORD_TEAM_TOKEN:-}
