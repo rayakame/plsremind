@@ -4,6 +4,7 @@ import math
 import re
 import struct
 import sys
+import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -31,6 +32,12 @@ PNGS = {
 INDIGO = "#5b5bf0"
 LIGHT = "#f4f4f5"
 LAYERS = ["icon", "icon-small", "wordmark", "wordmark-dark", "avatar"]
+GIFS = {
+    "avatar-animated.gif": (2048, 2048),
+    "banner-animated.gif": (1200, 480),
+}
+# Discord refuses larger avatars, going by user reports; there is no official number.
+GIF_MAX_BYTES = 10 * 1024 * 1024
 
 
 def png_size(path):
@@ -39,6 +46,161 @@ def png_size(path):
     if head[:8] != b"\x89PNG\r\n\x1a\n":
         return None
     return struct.unpack(">II", head[16:24])
+
+
+def lzw_decode(data, min_size, count):
+    clear, end = 1 << min_size, (1 << min_size) + 1
+    table = [bytes([i]) for i in range(clear)] + [b"", b""]
+    size, out, prev = min_size + 1, bytearray(), None
+    bits = nbits = pos = 0
+    while len(out) < count:
+        while nbits < size:
+            if pos >= len(data):
+                return bytes(out)
+            bits |= data[pos] << nbits
+            nbits += 8
+            pos += 1
+        code = bits & ((1 << size) - 1)
+        bits >>= size
+        nbits -= size
+        if code == clear:
+            table, size, prev = table[: clear + 2], min_size + 1, None
+            continue
+        if code == end:
+            break
+        if prev is None:
+            entry = table[code]
+        else:
+            entry = table[code] if code < len(table) else prev + prev[:1]
+            table.append(prev + entry[:1])
+            if len(table) == 1 << size and size < 12:
+                size += 1
+        out += entry
+        prev = entry
+    return bytes(out[:count])
+
+
+def gif_info(path):
+    data = Path(path).read_bytes()
+    if data[:6] not in (b"GIF87a", b"GIF89a"):
+        raise ValueError("not a GIF")
+    width, height, flags, bg = struct.unpack("<HHBB", data[6:12])
+    pos, gct = 13, None
+    if flags & 0x80:
+        n = 3 << ((flags & 7) + 1)
+        gct, pos = data[pos : pos + n], pos + n
+    loops, frames, disposal, transparent = None, [], 0, None
+
+    def sub_blocks(at):
+        chunks = []
+        while data[at]:
+            chunks.append(data[at + 1 : at + 1 + data[at]])
+            at += 1 + data[at]
+        return b"".join(chunks), at + 1
+
+    while pos < len(data) and data[pos] != 0x3B:
+        kind = data[pos]
+        if kind == 0x21:
+            label = data[pos + 1]
+            body, after = sub_blocks(pos + 2)
+            if label == 0xF9:
+                packed = body[0]
+                disposal = (packed >> 2) & 7
+                transparent = body[3] if packed & 1 else None
+            elif label == 0xFF and body[:11] == b"NETSCAPE2.0":
+                loops = struct.unpack("<H", body[12:14])[0]
+            pos = after
+        elif kind == 0x2C:
+            x, y, w, h, f = struct.unpack("<HHHHB", data[pos + 1 : pos + 10])
+            pos += 10
+            table = gct
+            if f & 0x80:
+                n = 3 << ((f & 7) + 1)
+                table, pos = data[pos : pos + n], pos + n
+            min_size = data[pos]
+            raw, pos = sub_blocks(pos + 1)
+            frames.append((x, y, w, h, bool(f & 0x40), table, min_size, raw, disposal, transparent))
+            disposal, transparent = 0, None
+        else:
+            raise ValueError(f"unexpected block 0x{kind:02x}")
+    if not frames:
+        raise ValueError("no frames")
+
+    def composite(canvas, frame):
+        x, y, w, h, interlaced, table, min_size, raw, disposal, transparent = frame
+        pixels = lzw_decode(raw, min_size, w * h)
+        if interlaced:
+            order = list(range(0, h, 8)) + list(range(4, h, 8)) + list(range(2, h, 4)) + list(range(1, h, 2))
+            lines = [b""] * h
+            for r, target in enumerate(order):
+                lines[target] = pixels[r * w : (r + 1) * w]
+            pixels = b"".join(lines)
+        colours = [table[i * 3 : i * 3 + 3] for i in range(len(table) // 3)]
+        saved = bytes(canvas) if disposal == 3 else None
+        if (x, y, w, h) == (0, 0, width, height) and transparent is None:
+            canvas[:] = b"".join(colours[i] for i in pixels)
+        else:
+            for r in range(h):
+                base = ((y + r) * width + x) * 3
+                for c, index in enumerate(pixels[r * w : (r + 1) * w]):
+                    if index != transparent:
+                        canvas[base + c * 3 : base + c * 3 + 3] = colours[index]
+        shown = bytes(canvas)
+        if disposal == 2:
+            fill = bytes(3) if transparent is not None or gct is None else gct[bg * 3 : bg * 3 + 3]
+            for r in range(h):
+                base = ((y + r) * width + x) * 3
+                canvas[base : base + w * 3] = fill * w
+        elif disposal == 3:
+            canvas[:] = saved
+        return shown
+
+    first = composite(bytearray(width * height * 3), frames[0])
+    # A full, opaque frame hides everything before it, so the end can be rebuilt from the last one.
+    start = max(
+        (i for i, f in enumerate(frames) if f[:4] == (0, 0, width, height) and f[9] is None and f[8] != 3),
+        default=0,
+    )
+    canvas = bytearray(width * height * 3)
+    for frame in frames[start:]:
+        last = composite(canvas, frame)
+    return {"frames": len(frames), "loops": loops, "size": (width, height), "first": first, "last": last}
+
+
+def png_rgb(path):
+    data = Path(path).read_bytes()
+    pos, idat = 8, b""
+    while pos < len(data):
+        length, kind = struct.unpack(">I4s", data[pos : pos + 8])
+        chunk = data[pos + 8 : pos + 8 + length]
+        if kind == b"IHDR":
+            width, height, depth, colour, _, _, interlace = struct.unpack(">IIBBBBB", chunk)
+            if depth != 8 or colour not in (2, 6) or interlace:
+                raise ValueError("only 8-bit RGB or RGBA PNGs without interlacing")
+            bpp = 3 if colour == 2 else 4
+        elif kind == b"IDAT":
+            idat += chunk
+        pos += 12 + length
+    raw, stride, out, prev = zlib.decompress(idat), width * bpp, bytearray(), bytearray(width * bpp)
+    for row in range(height):
+        kind, line = raw[row * (stride + 1)], bytearray(raw[row * (stride + 1) + 1 : (row + 1) * (stride + 1)])
+        for i in range(stride):
+            left = line[i - bpp] if i >= bpp else 0
+            up, corner = prev[i], prev[i - bpp] if i >= bpp else 0
+            if kind == 1:
+                line[i] = (line[i] + left) & 255
+            elif kind == 2:
+                line[i] = (line[i] + up) & 255
+            elif kind == 3:
+                line[i] = (line[i] + (left + up) // 2) & 255
+            elif kind == 4:
+                p = left + up - corner
+                pa, pb, pc = abs(p - left), abs(p - up), abs(p - corner)
+                line[i] = (line[i] + (left if pa <= pb and pa <= pc else up if pb <= pc else corner)) & 255
+        for i in range(0, stride, bpp):
+            out += line[i : i + 3]
+        prev = line
+    return width, height, bytes(out)
 
 
 def parse_transform(text):
@@ -144,7 +306,7 @@ def find_with_matrix(root, wanted_id):
 
 def check():
     problems = []
-    for name in list(SVGS) + list(PNGS):
+    for name in list(SVGS) + list(PNGS) + list(GIFS):
         if not (EXPORT / name).is_file():
             problems.append(f"missing: export/{name}")
     if problems:
@@ -213,6 +375,36 @@ def check():
         for cx, cy in ((min(xs), min(ys)), (max(xs), min(ys)), (min(xs), max(ys)), (max(xs), max(ys))):
             if math.hypot(cx - 512, cy - 512) > 512:
                 problems.append(f"avatar.svg: bubble corner ({cx:.0f}, {cy:.0f}) outside the round crop")
+
+    for name, want in GIFS.items():
+        path = EXPORT / name
+        if path.stat().st_size > GIF_MAX_BYTES:
+            problems.append(f"{name}: {path.stat().st_size} bytes, more than {GIF_MAX_BYTES}")
+        try:
+            gif = gif_info(path)
+        except (ValueError, struct.error, IndexError) as error:
+            problems.append(f"{name}: unreadable GIF ({error})")
+            continue
+        if gif["size"] != want:
+            problems.append(f"{name}: size {gif['size']}, want {want}")
+        if gif["loops"] != 0:
+            problems.append(f"{name}: does not loop forever")
+        if gif["frames"] < 2:
+            problems.append(f"{name}: {gif['frames']} frame, want an animation")
+        elif gif["first"] != gif["last"]:
+            problems.append(f"{name}: the last frame differs from the first, the loop jumps")
+        if name != "avatar-animated.gif":
+            continue
+        # The animation is a hand copy of the avatar in EffectCraft; this catches the two drifting apart.
+        width, height, still = png_rgb(EXPORT / "avatar-1024.png")
+        step, frame, off = gif["size"][0] // width, gif["first"], 0
+        for y in range(height if step else 0):
+            for x in range(width):
+                at, ref = ((y * step) * gif["size"][0] + x * step) * 3, (y * width + x) * 3
+                if max(abs(frame[at + c] - still[ref + c]) for c in range(3)) > 48:
+                    off += 1
+        if off > width * height // 100:
+            problems.append(f"{name}: the first frame differs from avatar-1024.png")
     return problems
 
 
