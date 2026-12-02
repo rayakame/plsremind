@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.0](https://github.com/rayakame/plsremind/compare/sdk-ts-v0.1.0...sdk-ts-v0.2.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* compose.yaml and stack.yaml no longer fall back to the database password plsremind. An instance that never set POSTGRES_PASSWORD adds POSTGRES_PASSWORD=plsremind to its .env before updating.
+
+### Features
+
+* security fixes before the official instance ([#31](https://github.com/rayakame/plsremind/issues/31)) ([8ee6be1](https://github.com/rayakame/plsremind/commit/8ee6be17caefe85e9134a36d6d7760dc734a07ae))
+
+
+### Bug Fixes
+
+* the SDKs refuse redirects and bound what they wait for ([#32](https://github.com/rayakame/plsremind/issues/32)) ([0c58806](https://github.com/rayakame/plsremind/commit/0c58806eafcb992c8291f2697d92ca4c37a70166))
+
 ## 0.1.0 (2026-12-01)
 
 
