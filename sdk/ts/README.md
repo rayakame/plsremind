@@ -208,7 +208,8 @@ for (const delivery of await rest.listDeliveries()) {
   ```
 
 - An error answer is thrown as `ApiError` with `status`, `code`, `message` and `fields`.
-  No answer at all is a `NetworkError`. A `409` with the code `delivery_closed` on
+  No answer at all, or none within `timeout` (30 seconds unless set; a call with its own
+  `signal` has none), is a `NetworkError`, and so is a redirect, which is never followed. A `409` with the code `delivery_closed` on
   `acknowledgeDelivery` means the hub withdrew the reminder: treat it as done.
 - A `429` is waited out and tried again, up to three times, when the hub asks for less
   than 30 seconds. `retry: false` turns that off.

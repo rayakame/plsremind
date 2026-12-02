@@ -121,6 +121,22 @@ async def test_error_without_a_readable_body(hub: fakes.FakeHub) -> None:
     assert len(hub.requests) == 1
 
 
+@pytest.mark.parametrize("status", [301, 302, 307, 308])
+async def test_a_redirect_is_not_followed_with_the_token_and_body(hub: fakes.FakeHub, status: int) -> None:
+    hub.answer("POST", "/users/@me/items", fakes.Reply(status, headers={"Location": f"{hub.url}/api/v1/elsewhere"}))
+    async with client(hub) as rest:
+        with pytest.raises(errors.NetworkError, match="redirect"):
+            await rest.create_item(title="secret")
+    assert [request.path for request in hub.requests] == ["/users/@me/items"]
+
+
+async def test_a_redirect_fails_without_waiting_for_its_body(hub: fakes.FakeHub) -> None:
+    hub.answer("GET", "/info", fakes.Reply(302, headers={"Location": f"{hub.url}/elsewhere"}, endless=True))
+    async with client(hub) as rest, asyncio.timeout(2):
+        with pytest.raises(errors.NetworkError, match="redirect"):
+            await rest.get_info()
+
+
 async def test_rate_limit_is_retried(hub: fakes.FakeHub) -> None:
     limited = fakes.Reply(
         429, {"error": {"code": "rate_limited", "message": "Slow down."}}, headers={"Retry-After": "0"}

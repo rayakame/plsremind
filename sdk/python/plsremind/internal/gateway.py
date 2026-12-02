@@ -18,6 +18,8 @@ FIRST_WAIT = 1.0
 LONGEST_WAIT = 60.0
 WAIT_AFTER_TOO_MANY = 5.0
 HANDSHAKE_SILENCE = 15.0
+# The largest user.sync part the hub sends, 500 items with every text at its limit, is about 65 MiB.
+MAX_FRAME = 256 << 20
 CLOSE_GRACE = 2.0
 
 _LOGGER: typing.Final = logging.getLogger("plsremind")
@@ -222,7 +224,7 @@ class Gateway:
                 try:
                     socket = await self._http().ws_connect(
                         self._address,
-                        max_msg_size=0,
+                        max_msg_size=MAX_FRAME,
                         timeout=aiohttp.ClientWSTimeout(ws_close=CLOSE_GRACE),  # pyright: ignore[reportCallIssue]
                     )
                 except (aiohttp.ClientError, OSError) as cause:

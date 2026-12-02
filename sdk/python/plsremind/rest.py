@@ -55,6 +55,7 @@ _CONNECTION_PREFIX: typing.Final = "plsr_con_"
 _MAX_RETRIES: typing.Final = 3
 _LONGEST_WAIT: typing.Final = 30.0
 _TOO_MANY: typing.Final = 429
+_FIRST_REDIRECT: typing.Final = 300
 _FIRST_ERROR: typing.Final = 400
 
 _SECONDS: typing.Final = re.compile(r"\d{1,9}(\.\d{1,9})?", re.ASCII)
@@ -202,8 +203,13 @@ class RESTClient:
                     data=data,
                     headers=headers,
                     timeout=self._timeout,
+                    # A redirect would carry the token and the body, passwords included, somewhere else.
+                    allow_redirects=False,
                 ) as response:
                     status = response.status
+                    if _FIRST_REDIRECT <= status < _FIRST_ERROR:
+                        msg = f"The hub answered {route} with a redirect, which is not followed; check its address."
+                        raise errors.NetworkError(msg)
                     wait = _retry_after(response) if status == _TOO_MANY else None
                     answer = await response.read()
             except (aiohttp.ClientError, TimeoutError) as cause:
