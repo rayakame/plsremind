@@ -3,15 +3,15 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
 	"github.com/rayakame/plsremind/hub/internal/api"
@@ -21,8 +21,23 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
+func connConfig(url, password string) (*pgxpool.Config, error) {
 	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, err
+	}
+	if password != "" {
+		if cfg.ConnConfig.Password != "" {
+			return nil, errors.New("the database password is in PLSREMIND_DATABASE_PASSWORD_FILE and also in PLSREMIND_DATABASE_URL or PGPASSWORD; set it in one place")
+		}
+		cfg.ConnConfig.Password = password
+	}
+	return cfg, nil
+}
+
+// Open connects a pool; password is empty unless it is kept apart from url.
+func Open(ctx context.Context, url, password string) (*pgxpool.Pool, error) {
+	cfg, err := connConfig(url, password)
 	if err != nil {
 		return nil, err
 	}
@@ -43,11 +58,12 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 }
 
 // Migrate applies all pending migrations.
-func Migrate(ctx context.Context, url string) error {
-	conn, err := sql.Open("pgx", url)
+func Migrate(ctx context.Context, url, password string) error {
+	cfg, err := connConfig(url, password)
 	if err != nil {
 		return err
 	}
+	conn := stdlib.OpenDB(*cfg.ConnConfig)
 	defer conn.Close()
 	files, err := fs.Sub(migrations, "migrations")
 	if err != nil {

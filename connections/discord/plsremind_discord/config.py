@@ -12,6 +12,7 @@ _ADDRESSES: typing.Final = ("PLSREMIND_URL", "PLSREMIND_PUBLIC_URL")
 _DATABASE: typing.Final = "PLSREMIND_DISCORD_DB"
 _METRICS: typing.Final = "PLSREMIND_DISCORD_METRICS_ADDR"
 _PORTS: typing.Final = range(1, 65536)
+_SECRETS: typing.Final = ("DISCORD_TOKEN", "PLSREMIND_TOKEN")
 
 
 class ConfigError(Exception):
@@ -29,6 +30,8 @@ class Config(msgspec.Struct, frozen=True, kw_only=True):
     @classmethod
     def from_env(cls, env: collections.abc.Mapping[str, str]) -> Config:
         values = {name: env.get(name, "").strip() for name in (*_REQUIRED, _DATABASE, _METRICS)}
+        for name in _SECRETS:
+            values[name] = _secret(env, name, values[name])
         missing = [name for name in _REQUIRED if not values[name]]
         if missing:
             msg = f"These variables must be set: {', '.join(missing)}."
@@ -62,6 +65,21 @@ class Config(msgspec.Struct, frozen=True, kw_only=True):
     @typing.override
     def __repr__(self) -> str:
         return f"Config(hub_url={self.hub_url!r}, public_url={self.public_url!r}, database={str(self.database)!r})"
+
+
+def _secret(env: collections.abc.Mapping[str, str], name: str, value: str) -> str:
+    path = env.get(f"{name}_FILE", "").strip()
+    if not path:
+        return value
+    # A stale value left next to the file would otherwise win or lose without anyone noticing.
+    if value:
+        msg = f"{name} and {name}_FILE are both set; keep one."
+        raise ConfigError(msg)
+    try:
+        return pathlib.Path(path).read_text(encoding="utf-8").strip()
+    except OSError as cause:
+        msg = f"{name}_FILE names a file that cannot be read: {cause.strerror}."
+        raise ConfigError(msg) from None
 
 
 def _address(value: str) -> tuple[str, int]:

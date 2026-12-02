@@ -23,6 +23,8 @@ type Config struct {
 	MaxOpenItems int
 	// SetupToken, when set, has to come with the request that creates the first account.
 	SetupToken string
+	// DatabasePassword is empty unless it is kept apart from DatabaseURL.
+	DatabasePassword string
 }
 
 // LoadConfig reads the configuration from PLSREMIND_* environment variables.
@@ -33,7 +35,14 @@ func LoadConfig() (Config, error) {
 		ListenAddr:  os.Getenv("PLSREMIND_LISTEN_ADDR"),
 		ProxyHeader: os.Getenv("PLSREMIND_PROXY_HEADER"),
 		MetricsAddr: os.Getenv("PLSREMIND_METRICS_ADDR"),
-		SetupToken:  strings.TrimSpace(os.Getenv("PLSREMIND_SETUP_TOKEN")),
+	}
+	setupToken, err := secret("PLSREMIND_SETUP_TOKEN")
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.SetupToken = strings.TrimSpace(setupToken)
+	if cfg.DatabasePassword, err = readSecretFile("PLSREMIND_DATABASE_PASSWORD_FILE"); err != nil {
+		return Config{}, err
 	}
 	if cfg.ListenAddr == "" {
 		cfg.ListenAddr = ":8080"
@@ -53,10 +62,38 @@ func LoadConfig() (Config, error) {
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return Config{}, errors.New("PLSREMIND_PUBLIC_URL must be an http or https URL")
 	}
-	key, err := base64.StdEncoding.DecodeString(os.Getenv("PLSREMIND_SECRET_KEY"))
+	encoded, err := secret("PLSREMIND_SECRET_KEY")
+	if err != nil {
+		return Config{}, err
+	}
+	key, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil || len(key) != len(cfg.SecretKey) {
 		return Config{}, fmt.Errorf("PLSREMIND_SECRET_KEY must be %d bytes, base64 encoded", len(cfg.SecretKey))
 	}
 	copy(cfg.SecretKey[:], key)
 	return cfg, nil
+}
+
+func secret(name string) (string, error) {
+	value := os.Getenv(name)
+	if os.Getenv(name+"_FILE") == "" {
+		return value, nil
+	}
+	// A stale value left next to the file would otherwise win or lose without anyone noticing.
+	if value != "" {
+		return "", fmt.Errorf("%s and %s_FILE are both set; keep one", name, name)
+	}
+	return readSecretFile(name + "_FILE")
+}
+
+func readSecretFile(name string) (string, error) {
+	path := os.Getenv(name)
+	if path == "" {
+		return "", nil
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", name, err)
+	}
+	return strings.TrimRight(string(content), "\r\n"), nil
 }

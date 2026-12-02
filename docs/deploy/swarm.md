@@ -62,7 +62,7 @@ Deploy.
 and add the stack from that repository. With Portainer's automatic updates, by polling or by
 webhook, a change you push to the file is deployed on its own; with re-pulling images on, each
 redeploy also takes the newest image of the series. Keep the secret key and the tokens in
-Portainer's environment variables, not in the repository.
+Portainer's environment variables or in Docker secrets, not in the repository.
 
 ## Adapting stack.yaml
 
@@ -75,6 +75,13 @@ The file is a template; change it to fit your setup:
   `plsremind` network, the hub needs no port on the node: delete its `ports`. See
   [reverse proxies and tunnels](proxies.md).
 - **The port.** Change `published: 8080` for another one.
+- **Docker secrets.** To keep the secrets out of the environment, and out of Portainer, create
+  them with `docker secret create`, give them to the services under `secrets:`, and replace
+  each variable with its file form ([secrets in files](settings.md#secrets-in-files)): for the
+  hub, `PLSREMIND_SECRET_KEY_FILE: /run/secrets/<name>` in place of `PLSREMIND_SECRET_KEY`, and
+  `PLSREMIND_DATABASE_PASSWORD_FILE` in place of `PGPASSWORD`; for the database,
+  PostgreSQL's own `POSTGRES_PASSWORD_FILE`; for the bot, `DISCORD_TOKEN_FILE` and
+  `PLSREMIND_TOKEN_FILE`.
 - **The network.** Hub, database and bot share the overlay network `plsremind`, which other
   stacks and containers can join. If you rename it, rename it wherever it is joined too.
 - **Several nodes.** The file keeps the database and the bot on a manager, which is enough

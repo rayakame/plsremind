@@ -67,10 +67,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err := store.Migrate(ctx, cfg.DatabaseURL); err != nil {
+	if err := store.Migrate(ctx, cfg.DatabaseURL, cfg.DatabasePassword); err != nil {
 		return err
 	}
-	pool, err := store.Open(ctx, cfg.DatabaseURL)
+	pool, err := store.Open(ctx, cfg.DatabaseURL, cfg.DatabasePassword)
 	if err != nil {
 		return err
 	}
