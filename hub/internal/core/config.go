@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -18,6 +19,10 @@ type Config struct {
 	SecretKey   [32]byte
 	// MetricsAddr is where /metrics is served; empty means nowhere.
 	MetricsAddr string
+	// MaxOpenItems caps the open items of one user; zero means no cap.
+	MaxOpenItems int
+	// SetupToken, when set, has to come with the request that creates the first account.
+	SetupToken string
 }
 
 // LoadConfig reads the configuration from PLSREMIND_* environment variables.
@@ -28,9 +33,18 @@ func LoadConfig() (Config, error) {
 		ListenAddr:  os.Getenv("PLSREMIND_LISTEN_ADDR"),
 		ProxyHeader: os.Getenv("PLSREMIND_PROXY_HEADER"),
 		MetricsAddr: os.Getenv("PLSREMIND_METRICS_ADDR"),
+		SetupToken:  strings.TrimSpace(os.Getenv("PLSREMIND_SETUP_TOKEN")),
 	}
 	if cfg.ListenAddr == "" {
 		cfg.ListenAddr = ":8080"
+	}
+	cfg.MaxOpenItems = 5000
+	if v := strings.TrimSpace(os.Getenv("PLSREMIND_MAX_OPEN_ITEMS")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return Config{}, errors.New("PLSREMIND_MAX_OPEN_ITEMS must be a whole number, 0 for no limit")
+		}
+		cfg.MaxOpenItems = n
 	}
 	if cfg.DatabaseURL == "" {
 		return Config{}, errors.New("PLSREMIND_DATABASE_URL is required")

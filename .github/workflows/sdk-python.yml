@@ -28,7 +28,7 @@ jobs:
           enable-cache: true
           python-version: "3.12"
       - run: uv run --group nox nox -s format-check ruff pyright
-      - run: uv build && uvx twine check --strict dist/*
+      - run: uv build && uvx twine==7.0.0 check --strict dist/*
       - run: cmp ../../LICENSE LICENSE
 
   test:

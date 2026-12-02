@@ -48,3 +48,16 @@ func TestLimiterKeepsItsOwnCopyOfTheKey(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, 0, remaining, "the first request must still be counted for its address")
 }
+
+func TestAddressKeyGroupsAnIPv6Network(t *testing.T) {
+	for addr, want := range map[string]string{
+		"203.0.113.7":               "203.0.113.7",
+		"2001:db8:1:2:aaaa::1":      "2001:db8:1:2::/64",
+		"2001:db8:1:2:ffff:ffff::9": "2001:db8:1:2::/64",
+		"2001:db8:1:3::1":           "2001:db8:1:3::/64",
+		"::ffff:203.0.113.7":        "203.0.113.7",
+		"not an address":            "not an address",
+	} {
+		require.Equal(t, want, api.AddressKey(addr), addr)
+	}
+}

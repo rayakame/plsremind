@@ -165,9 +165,14 @@ function AppCard(props: {
         <Segmented<Access>
           label={t("apps.mayOf", { name: app.name })}
           value={accessOf(app)}
-          disabled={busy || !app.linked}
+          disabled={busy || (!app.linked && accessOf(app) === "none")}
           describedBy={app.linked ? undefined : hintId}
-          options={levelsOf(app).map((level) => ({ value: level, label: t(words[level]) }))}
+          options={levelsOf(app).map((level) => ({
+            value: level,
+            label: t(words[level]),
+            // Without a linked account an app can only be turned off.
+            disabled: !app.linked && level !== "none",
+          }))}
           onChange={(access) => void choose(access)}
         />
       </div>

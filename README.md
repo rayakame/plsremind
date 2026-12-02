@@ -48,9 +48,9 @@ The hub is written in Go and uses PostgreSQL through sqlc.
 ```sh
 cd hub
 make test      # needs Docker, the tests start their own PostgreSQL
-make lint
+make lint      # needs "npm ci" at the root first, like make web and make docs
 make generate  # after changing SQL in internal/store
-make web       # builds the dashboard into the binary; needs "npm ci" at the root first
+make web       # builds the dashboard into the binary
 ```
 
 Without `make web` the binary serves a placeholder page instead of the dashboard. The

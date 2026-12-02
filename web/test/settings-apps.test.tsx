@@ -91,6 +91,22 @@ test("without a linked account the card offers to link one and the choice waits 
   expect(card("plsremind").getByText("Link your Discord account first to choose.")).toBeTruthy();
 });
 
+test("an app that still has access without a linked account can be turned off", async () => {
+  const app = await apps([wireApp({ id: "a", linked: false, enabled: true })], []);
+  app.route("PUT", "/users/@me/connections/a", {
+    status: 200,
+    body: wireApp({ id: "a", linked: false, enabled: false }),
+  });
+  const choice = within(card("plsremind").getByRole("group"));
+  const nothing = choice.getByRole("button", { name: "Nothing" }) as HTMLButtonElement;
+  expect(nothing.disabled).toBe(false);
+  expect(
+    (choice.getByRole("button", { name: "Only commands" }) as HTMLButtonElement).disabled,
+  ).toBe(true);
+  await userEvent.click(nothing);
+  await waitFor(() => expect(nothing.getAttribute("aria-pressed")).toBe("true"));
+});
+
 test("an app without a linkable provider explains and disables the choice", async () => {
   await apps(
     [wireApp({ id: "x", name: "Script", provider: "example", linked: false, enabled: false })],

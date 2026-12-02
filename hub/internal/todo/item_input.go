@@ -131,6 +131,19 @@ func (in itemInput) apply(now time.Time, row *sqlc.Item, list uuid.UUID, listVal
 	return nil
 }
 
+// Reminders fall up to a week after a deadline and time zones move it by a day,
+// and nothing past year 9999 can be written as JSON; so deadlines end well before.
+var (
+	earliest = time.Date(1970, 1, 1, 0, 0, 0, 0, time.UTC)
+	latest   = time.Date(9000, 12, 31, 23, 59, 59, 0, time.UTC)
+)
+
+func inRange(t time.Time) bool {
+	return !t.Before(earliest) && !t.After(latest)
+}
+
+const rangeMessage = "Must lie between 1970 and 9000."
+
 func (in itemInput) applyDue(row *sqlc.Item, fields map[string]string) {
 	switch {
 	case in.DueAt.HasValue() && in.DueDate.HasValue():
@@ -141,11 +154,19 @@ func (in itemInput) applyDue(row *sqlc.Item, fields map[string]string) {
 			fields["due_at"] = "Must be an RFC 3339 timestamp."
 			return
 		}
+		if !inRange(at) {
+			fields["due_at"] = rangeMessage
+			return
+		}
 		row.DueAt, row.DueDate = &at, pgtype.Date{}
 	case in.DueDate.HasValue():
 		date, err := time.Parse(dateLayout, in.DueDate.Val)
 		if err != nil {
 			fields["due_date"] = "Must be a date in YYYY-MM-DD format."
+			return
+		}
+		if !inRange(date) {
+			fields["due_date"] = rangeMessage
 			return
 		}
 		row.DueAt, row.DueDate = nil, pgtype.Date{Time: date, Valid: true}

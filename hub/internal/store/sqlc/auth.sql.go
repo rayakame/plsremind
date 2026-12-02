@@ -92,12 +92,13 @@ const getSessionUser = `-- name: GetSessionUser :one
 SELECT s.id AS session_id, s.last_used_at, u.id AS user_id, u.role, u.disabled
 FROM sessions s
 JOIN users u ON u.id = s.user_id
-WHERE s.token_hash = $1 AND s.expires_at > $2
+WHERE s.token_hash = $1 AND s.expires_at > $2 AND s.created_at > $3
 `
 
 type GetSessionUserParams struct {
-	TokenHash []byte
-	Now       time.Time
+	TokenHash     []byte
+	Now           time.Time
+	LoggedInAfter time.Time
 }
 
 type GetSessionUserRow struct {
@@ -108,8 +109,9 @@ type GetSessionUserRow struct {
 	Disabled   bool
 }
 
+// The cap on created_at also holds for a session whose expiry was pushed out before the cap existed.
 func (q *Queries) GetSessionUser(ctx context.Context, arg GetSessionUserParams) (GetSessionUserRow, error) {
-	row := q.db.QueryRow(ctx, getSessionUser, arg.TokenHash, arg.Now)
+	row := q.db.QueryRow(ctx, getSessionUser, arg.TokenHash, arg.Now, arg.LoggedInAfter)
 	var i GetSessionUserRow
 	err := row.Scan(
 		&i.SessionID,
@@ -173,7 +175,8 @@ func (q *Queries) ProbeTimezone(ctx context.Context, name string) (string, error
 }
 
 const touchSession = `-- name: TouchSession :exec
-UPDATE sessions SET last_used_at = $1, expires_at = $2 WHERE id = $3
+UPDATE sessions SET last_used_at = $1, expires_at = LEAST($2::timestamptz, created_at + interval '90 days')
+WHERE id = $3
 `
 
 type TouchSessionParams struct {
@@ -182,6 +185,7 @@ type TouchSessionParams struct {
 	ID        uuid.UUID
 }
 
+// However often it is used, a session ends 90 days after the login that made it.
 func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) error {
 	_, err := q.db.Exec(ctx, touchSession, arg.Now, arg.ExpiresAt, arg.ID)
 	return err

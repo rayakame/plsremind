@@ -132,8 +132,10 @@ jobs:
           outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ matrix.image }},push-by-digest=true,name-canonical=true,push=true
           provenance: mode=max
           sbom: true
-          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+          # A release builds from scratch, so that nothing another run left in the cache reaches it.
+          no-cache: ${{ inputs.version && 'true' || 'false' }}
+          cache-from: ${{ !inputs.version && format('type=gha,scope={0}-{1}', matrix.image, matrix.arch) || '' }}
+          cache-to: ${{ !inputs.version && format('type=gha,mode=max,scope={0}-{1}', matrix.image, matrix.arch) || '' }}
       # Checked by digest on its own architecture, before any tag points at it.
       - name: The hub runs and knows its version
         if: matrix.image == 'plsremind'

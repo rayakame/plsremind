@@ -1,6 +1,6 @@
 import type { Item } from "plsremind";
 import { locale, t } from "../i18n/index.js";
-import { addDays, dayIn } from "./zone.js";
+import { addDays, dayIn, shownZone } from "./zone.js";
 
 function noon(day: string): Date {
   return new Date(`${day}T12:00:00Z`);
@@ -31,7 +31,7 @@ export function formatTime(instant: Date, zone: string): string {
   const key = `${locale()}|${zone}`;
   let clock = clocks.get(key);
   if (!clock) {
-    clock = new Intl.DateTimeFormat(locale(), { timeStyle: "short", timeZone: zone });
+    clock = new Intl.DateTimeFormat(locale(), { timeStyle: "short", timeZone: shownZone(zone) });
     clocks.set(key, clock);
   }
   // Engines disagree on the kind of space before AM and PM.
@@ -58,6 +58,6 @@ export function formatInstant(instant: Date, zone: string): string {
   return new Intl.DateTimeFormat(locale(), {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: zone,
+    timeZone: shownZone(zone),
   }).format(instant);
 }

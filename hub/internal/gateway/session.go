@@ -34,8 +34,10 @@ type Session struct {
 	seq         int64
 	buffer      []sequenced
 	bufferBytes int
-	detachedAt  time.Time
-	createdAt   time.Time
+	// released is set once the hub forgot the session and took its buffer off the budget.
+	released   bool
+	detachedAt time.Time
+	createdAt  time.Time
 	// handed holds the deliveries the client got since it last identified or
 	// resumed. epoch counts those occasions: a delivery that was on its way to
 	// the client when it resumed belongs to the past and is sent afresh instead.
@@ -68,8 +70,13 @@ func (s *Session) wants(intent string) bool {
 	return false
 }
 
-// maxBufferBytes bounds what one session keeps for resuming, whatever the frame count.
-const maxBufferBytes = 8 << 20
+// release takes the session's buffer off the hub's budget for good.
+func (s *Session) release() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.hub.buffered.Add(-int64(s.bufferBytes))
+	s.buffer, s.bufferBytes, s.released = nil, 0, true
+}
 
 // emit sends a dispatch. Numbered ones get the next number and are kept for resuming.
 //
@@ -90,12 +97,18 @@ func (s *Session) emit(event string, numbered bool, data any) {
 	}
 	frame := encode(OpDispatch, data, seq, &event)
 	s.hub.d.Metrics.Dispatch(event)
-	if numbered {
+	if numbered && !s.released {
 		s.buffer = append(s.buffer, sequenced{seq: s.seq, frame: frame})
 		s.bufferBytes += len(frame)
-		limit := s.hub.d.Gateway.BufferSize
-		for len(s.buffer) > limit || (s.bufferBytes > maxBufferBytes && len(s.buffer) > 1) {
+		s.hub.buffered.Add(int64(len(frame)))
+		// Dropping even the newest frame is safe: a resume that would need it is refused,
+		// and the client starts over with a fresh sync.
+		g := s.hub.d.Gateway
+		for len(s.buffer) > 0 && (len(s.buffer) > g.BufferSize || s.bufferBytes > g.SessionBufferBytes || s.hub.buffered.Load() > int64(g.BufferBudget)) {
 			s.bufferBytes -= len(s.buffer[0].frame)
+			s.hub.buffered.Add(-int64(len(s.buffer[0].frame)))
+			// The backing array would otherwise keep the frame alive after the budget let it go.
+			s.buffer[0] = sequenced{}
 			s.buffer = s.buffer[1:]
 		}
 	}

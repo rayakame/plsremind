@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -58,6 +59,20 @@ func (l *Limiter) Allow(key string) (remaining int, reset time.Time, ok bool) {
 	}
 	w.count++
 	return l.limit - w.count, w.reset, true
+}
+
+// AddressKey is the key an anonymous client is limited by. An IPv6 client
+// usually has a whole /64 to pick addresses from, so it counts as one.
+func AddressKey(ip string) string {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	return netip.PrefixFrom(addr, 64).Masked().String()
 }
 
 // Middleware applies pick's limiter and key to every request and reports the state in headers.

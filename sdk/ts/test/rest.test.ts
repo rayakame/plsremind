@@ -359,6 +359,17 @@ test("login methods of a hub that does not say whether they link log in and do n
   ]);
   const info = await rest.getInfo();
   expect(info.loginMethods[0]).toMatchObject({ login: true, link: false });
+  expect(info.setupTokenRequired).toBe(false);
+});
+
+test("setup sends the setup code along", async () => {
+  const { rest, calls } = fake([{ status: 201, body: {} }]);
+  await rest.setup({ username: "root", password: "a long password", setupToken: "s3cret" });
+  expect(calls[0]!.body).toEqual({
+    username: "root",
+    password: "a long password",
+    setup_token: "s3cret",
+  });
 });
 
 test("a picture whose answer breaks off is a network error", async () => {

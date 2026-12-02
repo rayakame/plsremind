@@ -323,3 +323,25 @@ func TestGrantForAConnectionDeletedMeanwhileIsNotFound(t *testing.T) {
 	require.NoError(t, deleting.Commit(ctx))
 	require.Equal(t, 404, <-answered)
 }
+
+func TestUnlinkingTheAccountTakesBackWhatTheAppWasGiven(t *testing.T) {
+	e := testkit.New(t)
+	bot := e.Connection(t, "discord")
+	mia := testkit.Linked(t, e, "mia", "111")
+	require.Equal(t, 200, mia.Do(t, "PUT", "/users/@me/connections/"+bot.ID, J{"enabled": true}).Status)
+	require.Equal(t, 200, bot.Do(t, "GET", "/users/"+mia.UserID, nil).Status)
+
+	var identity string
+	for _, id := range mia.Do(t, "GET", "/users/@me/identities", nil).Get("#(provider==\"discord\").id").Array() {
+		identity = id.String()
+	}
+	require.NotEmpty(t, identity)
+	require.Equal(t, 204, mia.Do(t, "DELETE", "/users/@me/identities/"+identity, nil).Status)
+
+	require.NotEqual(t, 200, bot.Do(t, "GET", "/users/"+mia.UserID, nil).Status)
+	app := mia.Do(t, "GET", "/users/@me/connections", nil).Get("#(id==\"" + bot.ID + "\")")
+	require.False(t, app.Get("enabled").Bool())
+
+	require.Equal(t, 200, mia.Do(t, "PUT", "/users/@me/connections/"+bot.ID, J{"enabled": true}).Status, "opting in again stays possible")
+	require.Equal(t, 200, bot.Do(t, "GET", "/users/"+mia.UserID, nil).Status)
+}

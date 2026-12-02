@@ -58,13 +58,9 @@ func CreateUser(ctx context.Context, q *sqlc.Queries, now time.Time, p NewUser) 
 	return user, err
 }
 
-// AddPassword gives the user a username and password to log in with.
-func AddPassword(ctx context.Context, q *sqlc.Queries, now time.Time, userID uuid.UUID, username, password string) error {
-	hash, err := core.HashPassword(password)
-	if err != nil {
-		return err
-	}
-	_, err = q.CreateIdentity(ctx, sqlc.CreateIdentityParams{
+// AddPassword gives the user a username and a password, hashed by core.HashPassword, to log in with.
+func AddPassword(ctx context.Context, q *sqlc.Queries, now time.Time, userID uuid.UUID, username, hash string) error {
+	_, err := q.CreateIdentity(ctx, sqlc.CreateIdentityParams{
 		ID:           uuid.Must(uuid.NewV7()),
 		UserID:       userID,
 		Provider:     PasswordProvider,
@@ -167,20 +163,24 @@ func checkTimezone(ctx context.Context, q *sqlc.Queries, fields map[string]strin
 }
 
 // dummyHash keeps login timing the same for unknown usernames.
-var dummyHash, _ = core.HashPassword("plsremind-dummy-password")
+var dummyHash, _ = core.HashPassword(context.Background(), "plsremind-dummy-password")
 
 // Authenticate returns the user for a username and password, or invalid_credentials.
 func Authenticate(ctx context.Context, q *sqlc.Queries, username, password string) (sqlc.User, error) {
 	invalid := api.NewError(401, "invalid_credentials", "Wrong username or password.")
 	identity, err := q.GetIdentity(ctx, sqlc.GetIdentityParams{Provider: PasswordProvider, ExternalID: NormalizeUsername(username)})
-	if store.IsNotFound(err) {
-		core.VerifyPassword(dummyHash, password)
-		return sqlc.User{}, invalid
+	hash := dummyHash
+	switch {
+	case err == nil && identity.PasswordHash != nil:
+		hash = *identity.PasswordHash
+	case err != nil && !store.IsNotFound(err):
+		return sqlc.User{}, err
 	}
+	ok, err := core.VerifyPassword(ctx, hash, password)
 	if err != nil {
 		return sqlc.User{}, err
 	}
-	if identity.PasswordHash == nil || !core.VerifyPassword(*identity.PasswordHash, password) {
+	if !ok || hash == dummyHash {
 		return sqlc.User{}, invalid
 	}
 	return q.GetUser(ctx, identity.UserID)

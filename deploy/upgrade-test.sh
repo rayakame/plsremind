@@ -74,6 +74,8 @@ mkdir -p "$server"
 {
   echo "PLSREMIND_SECRET_KEY=$(openssl rand -base64 32)"
   echo "PLSREMIND_PUBLIC_URL=${base}"
+  # What an instance from before 0.2 that never set a password had.
+  echo "POSTGRES_PASSWORD=plsremind"
 } > "$server/.env"
 
 if [ "$previous" != "none" ]; then

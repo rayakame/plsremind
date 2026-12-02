@@ -7,6 +7,7 @@ import (
 	"errors"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -30,6 +31,9 @@ type Hub struct {
 	outbox chan outgoing
 	// sweep asks the sender to look for deliveries that were never sent.
 	sweep chan struct{}
+
+	// buffered counts the bytes all sessions keep for resuming.
+	buffered atomic.Int64
 
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
@@ -135,6 +139,7 @@ func (h *Hub) reap(ctx context.Context) {
 
 // forget removes a session from the hub's books. The caller holds h.mu.
 func (h *Hub) forget(s *Session) {
+	s.release()
 	delete(h.sessions, s.id)
 	for userID, sessions := range h.byUser {
 		delete(sessions, s)

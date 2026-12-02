@@ -1,6 +1,7 @@
 package core_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -19,12 +20,18 @@ func TestTokenShape(t *testing.T) {
 }
 
 func TestPasswordRoundTrip(t *testing.T) {
-	hash, err := core.HashPassword("correct horse battery")
+	ctx := context.Background()
+	hash, err := core.HashPassword(ctx, "correct horse battery")
 	require.NoError(t, err)
 	require.True(t, strings.HasPrefix(hash, "$argon2id$v=19$m=19456,t=2,p=1$"))
-	require.True(t, core.VerifyPassword(hash, "correct horse battery"))
-	require.False(t, core.VerifyPassword(hash, "wrong"))
-	require.False(t, core.VerifyPassword("garbage", "correct horse battery"))
+	for pw, want := range map[string]bool{"correct horse battery": true, "wrong": false} {
+		ok, err := core.VerifyPassword(ctx, hash, pw)
+		require.NoError(t, err)
+		require.Equal(t, want, ok, pw)
+	}
+	ok, err := core.VerifyPassword(ctx, "garbage", "correct horse battery")
+	require.NoError(t, err)
+	require.False(t, ok)
 }
 
 func TestBoxRoundTrip(t *testing.T) {

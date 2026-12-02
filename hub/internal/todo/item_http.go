@@ -1,6 +1,7 @@
 package todo
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"time"
@@ -53,6 +54,11 @@ func createItem(d *core.Deps) fiber.Handler {
 			if err := in.apply(now, &row, list, listValid); err != nil {
 				return err
 			}
+			if row.Status == "open" {
+				if err := roomForOpenItem(c.Context(), q, d.Cfg.MaxOpenItems, userID); err != nil {
+					return err
+				}
+			}
 			row, err = q.CreateItem(c.Context(), sqlc.CreateItemParams{
 				ID:               row.ID,
 				UserID:           row.UserID,
@@ -98,6 +104,21 @@ func createItem(d *core.Deps) fiber.Handler {
 	}
 }
 
+// roomForOpenItem must run inside store.UserTx, whose lock keeps parallel requests from both taking the last place.
+func roomForOpenItem(ctx context.Context, q *sqlc.Queries, limit int, userID uuid.UUID) error {
+	if limit == 0 {
+		return nil
+	}
+	open, err := q.CountOpenItems(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if open >= int64(limit) {
+		return api.Conflict("item_limit", "You have reached the maximum number of open items. Finish or delete some first.")
+	}
+	return nil
+}
+
 func showItem(d *core.Deps) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		id, err := api.ParamUUID(c, "id")
@@ -136,9 +157,15 @@ func updateItem(d *core.Deps) fiber.Handler {
 			if err != nil {
 				return err
 			}
+			wasOpen := row.Status == "open"
 			now := d.Now()
 			if err := in.apply(now, &row, list, listValid); err != nil {
 				return err
+			}
+			if !wasOpen && row.Status == "open" {
+				if err := roomForOpenItem(c.Context(), q, d.Cfg.MaxOpenItems, userID); err != nil {
+					return err
+				}
 			}
 			_, err = q.UpdateItem(c.Context(), sqlc.UpdateItemParams{
 				ID:               row.ID,

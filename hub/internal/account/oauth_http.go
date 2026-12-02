@@ -56,6 +56,9 @@ func unlinkIdentity(d *core.Deps, svc *OAuth) fiber.Handler {
 			if err := q.DeleteIdentity(c.Context(), id); err != nil {
 				return err
 			}
+			if err := q.ResetGrantsWithoutIdentity(c.Context(), sqlc.ResetGrantsWithoutIdentityParams{UserID: userID, Provider: removed.Provider}); err != nil {
+				return err
+			}
 			return events.NotifyUser(c.Context(), q, events.SignalUser, userID)
 		})
 		if err != nil {

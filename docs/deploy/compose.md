@@ -8,10 +8,11 @@ carries the file; nothing is built on your machine.
 ```sh
 mkdir plsremind && cd plsremind
 curl -fsSLO https://github.com/rayakame/plsremind/releases/latest/download/compose.yaml
-curl -fsSLo .env https://github.com/rayakame/plsremind/releases/latest/download/env.example
+(umask 077 && curl -fsSLo .env https://github.com/rayakame/plsremind/releases/latest/download/env.example)
 # The hub encrypts provider secrets with this key. Keep it with your backups: without it
 # the stored secrets cannot be read again.
-sed -i.bak "s|^PLSREMIND_SECRET_KEY=.*|PLSREMIND_SECRET_KEY=$(openssl rand -base64 32)|" .env && rm .env.bak
+sed -i.bak -e "s|^PLSREMIND_SECRET_KEY=.*|PLSREMIND_SECRET_KEY=$(openssl rand -base64 32)|" \
+  -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env && rm .env.bak
 # Then set PLSREMIND_PUBLIC_URL and, behind a proxy, PLSREMIND_PROXY_HEADER in .env.
 docker compose up -d
 ```
@@ -92,7 +93,7 @@ that it never meets an instance from the release files on the same machine:
 ```sh
 git clone https://github.com/rayakame/plsremind.git
 cd plsremind/deploy
-echo "PLSREMIND_SECRET_KEY=$(openssl rand -base64 32)" > .env
+(umask 077 && printf 'PLSREMIND_SECRET_KEY=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -hex 24)" > .env)
 docker compose -f compose.yaml -f compose.build.yaml up -d --build
 ```
 

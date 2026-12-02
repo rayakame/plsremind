@@ -15,7 +15,9 @@ import (
 const (
 	SessionCookie   = "plsr_session"
 	sessionLifetime = 30 * 24 * time.Hour
-	sessionRefresh  = time.Hour
+	// The query TouchSession caps a session's expiry at the same age.
+	sessionMaxAge  = 90 * 24 * time.Hour
+	sessionRefresh = time.Hour
 )
 
 func sessionCookie(d *core.Deps, value string, expires time.Time) *fiber.Cookie {

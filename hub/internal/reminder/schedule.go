@@ -140,7 +140,16 @@ func (in ScheduleInput) afterQuiet(t time.Time) time.Time {
 		d++
 	}
 	// Built from the wall clock, so the window ends at the same local time on days the clocks change.
-	return time.Date(y, m, d, int(end/time.Hour), int(end%time.Hour/time.Minute), 0, 0, in.Loc)
+	ends := time.Date(y, m, d, int(end/time.Hour), int(end%time.Hour/time.Minute), 0, 0, in.Loc)
+	if !ends.After(t) {
+		// In the hour the clocks go back, time.Date picks the earlier of the two moments.
+		left := end - sinceMidnight
+		if endsNextDay {
+			left += 24 * time.Hour
+		}
+		ends = t.Add(left)
+	}
+	return ends
 }
 
 // QuietUntil reports whether t falls into the quiet window and, if so, when the window ends.

@@ -173,7 +173,7 @@ export function SecuritySettings({ apps }: { apps: Loaded<UserConnection[]> }) {
   const { client } = useHub();
   const identities = useLoaded((signal) => client.rest.listIdentities({ signal }), client);
   const session = useSessionStore();
-  const { guard } = useNotices();
+  const { guard, notify } = useNotices();
   const profile = useProfile();
   const [deleting, setDeleting] = useState(false);
   const [typed, setTyped] = useState("");
@@ -181,11 +181,30 @@ export function SecuritySettings({ apps }: { apps: Loaded<UserConnection[]> }) {
   const remove = async () => {
     if ((await guard(client.rest.deleteUser().then(() => true))) === true) session.reload();
   };
+  const [ending, setEnding] = useState(false);
+  const endOthers = async () => {
+    setEnding(true);
+    try {
+      if ((await guard(client.rest.endOtherSessions().then(() => true))) === true) {
+        notify(t("sessions.ended"));
+      }
+    } finally {
+      setEnding(false);
+    }
+  };
 
   return (
     <>
       <PasswordCard identities={identities} />
       <SignInMethods identities={identities} onUnlinked={apps.reload} />
+      <Card title={t("sessions.title")}>
+        <p className="text dim">{t("sessions.text")}</p>
+        <div className="line">
+          <Button disabled={ending} onClick={() => void endOthers()}>
+            {t("sessions.end")}
+          </Button>
+        </div>
+      </Card>
       <Card title={t("account.deleteTitle")}>
         <p className="text dim">{t("account.deleteText")}</p>
         <div className="line">

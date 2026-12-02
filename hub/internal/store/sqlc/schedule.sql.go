@@ -12,17 +12,17 @@ import (
 	"github.com/google/uuid"
 )
 
-const deleteFutureSchedule = `-- name: DeleteFutureSchedule :exec
-DELETE FROM scheduled_reminders WHERE item_id = $1 AND fire_at > $2
+const deleteFutureSchedules = `-- name: DeleteFutureSchedules :exec
+DELETE FROM scheduled_reminders WHERE item_id = ANY($1::uuid[]) AND fire_at > $2
 `
 
-type DeleteFutureScheduleParams struct {
-	ItemID uuid.UUID
-	Now    time.Time
+type DeleteFutureSchedulesParams struct {
+	ItemIds []uuid.UUID
+	Now     time.Time
 }
 
-func (q *Queries) DeleteFutureSchedule(ctx context.Context, arg DeleteFutureScheduleParams) error {
-	_, err := q.db.Exec(ctx, deleteFutureSchedule, arg.ItemID, arg.Now)
+func (q *Queries) DeleteFutureSchedules(ctx context.Context, arg DeleteFutureSchedulesParams) error {
+	_, err := q.db.Exec(ctx, deleteFutureSchedules, arg.ItemIds, arg.Now)
 	return err
 }
 
@@ -60,12 +60,7 @@ func (q *Queries) GetItemByID(ctx context.Context, id uuid.UUID) (Item, error) {
 	return i, err
 }
 
-const insertScheduledReminder = `-- name: InsertScheduledReminder :exec
-INSERT INTO scheduled_reminders (id, item_id, user_id, kind, offset_seconds, manual_id, fire_at, scheduled_for)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-`
-
-type InsertScheduledReminderParams struct {
+type InsertScheduledRemindersParams struct {
 	ID            uuid.UUID
 	ItemID        uuid.UUID
 	UserID        uuid.UUID
@@ -76,31 +71,18 @@ type InsertScheduledReminderParams struct {
 	ScheduledFor  time.Time
 }
 
-func (q *Queries) InsertScheduledReminder(ctx context.Context, arg InsertScheduledReminderParams) error {
-	_, err := q.db.Exec(ctx, insertScheduledReminder,
-		arg.ID,
-		arg.ItemID,
-		arg.UserID,
-		arg.Kind,
-		arg.OffsetSeconds,
-		arg.ManualID,
-		arg.FireAt,
-		arg.ScheduledFor,
-	)
-	return err
-}
-
 const listHandledReminders = `-- name: ListHandledReminders :many
-SELECT kind, scheduled_for FROM reminder_log WHERE item_id = $1
+SELECT item_id, kind, scheduled_for FROM reminder_log WHERE item_id = ANY($1::uuid[])
 `
 
 type ListHandledRemindersRow struct {
+	ItemID       uuid.UUID
 	Kind         string
 	ScheduledFor time.Time
 }
 
-func (q *Queries) ListHandledReminders(ctx context.Context, itemID uuid.UUID) ([]ListHandledRemindersRow, error) {
-	rows, err := q.db.Query(ctx, listHandledReminders, itemID)
+func (q *Queries) ListHandledReminders(ctx context.Context, itemIds []uuid.UUID) ([]ListHandledRemindersRow, error) {
+	rows, err := q.db.Query(ctx, listHandledReminders, itemIds)
 	if err != nil {
 		return nil, err
 	}
@@ -108,40 +90,7 @@ func (q *Queries) ListHandledReminders(ctx context.Context, itemID uuid.UUID) ([
 	var items []ListHandledRemindersRow
 	for rows.Next() {
 		var i ListHandledRemindersRow
-		if err := rows.Scan(&i.Kind, &i.ScheduledFor); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listItemSchedule = `-- name: ListItemSchedule :many
-SELECT id, item_id, user_id, kind, offset_seconds, manual_id, fire_at, scheduled_for FROM scheduled_reminders WHERE item_id = $1 FOR UPDATE
-`
-
-func (q *Queries) ListItemSchedule(ctx context.Context, itemID uuid.UUID) ([]ScheduledReminder, error) {
-	rows, err := q.db.Query(ctx, listItemSchedule, itemID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ScheduledReminder
-	for rows.Next() {
-		var i ScheduledReminder
-		if err := rows.Scan(
-			&i.ID,
-			&i.ItemID,
-			&i.UserID,
-			&i.Kind,
-			&i.OffsetSeconds,
-			&i.ManualID,
-			&i.FireAt,
-			&i.ScheduledFor,
-		); err != nil {
+		if err := rows.Scan(&i.ItemID, &i.Kind, &i.ScheduledFor); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -185,23 +134,70 @@ func (q *Queries) ListItemScheduleByTime(ctx context.Context, itemID uuid.UUID) 
 	return items, nil
 }
 
-const listOpenItemIDs = `-- name: ListOpenItemIDs :many
-SELECT id FROM items WHERE user_id = $1 AND status = 'open' ORDER BY id
+const listItemSchedules = `-- name: ListItemSchedules :many
+SELECT id, item_id, user_id, kind, offset_seconds, manual_id, fire_at, scheduled_for FROM scheduled_reminders WHERE item_id = ANY($1::uuid[]) FOR UPDATE
 `
 
-func (q *Queries) ListOpenItemIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, listOpenItemIDs, userID)
+func (q *Queries) ListItemSchedules(ctx context.Context, itemIds []uuid.UUID) ([]ScheduledReminder, error) {
+	rows, err := q.db.Query(ctx, listItemSchedules, itemIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []uuid.UUID
+	var items []ScheduledReminder
 	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
+		var i ScheduledReminder
+		if err := rows.Scan(
+			&i.ID,
+			&i.ItemID,
+			&i.UserID,
+			&i.Kind,
+			&i.OffsetSeconds,
+			&i.ManualID,
+			&i.FireAt,
+			&i.ScheduledFor,
+		); err != nil {
 			return nil, err
 		}
-		items = append(items, id)
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenItems = `-- name: ListOpenItems :many
+SELECT id, user_id, list_id, title, note, priority, due_at, due_date, status, completed_at, reminder_override, created_at, updated_at FROM items WHERE user_id = $1 AND status = 'open' ORDER BY id
+`
+
+func (q *Queries) ListOpenItems(ctx context.Context, userID uuid.UUID) ([]Item, error) {
+	rows, err := q.db.Query(ctx, listOpenItems, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Item
+	for rows.Next() {
+		var i Item
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.ListID,
+			&i.Title,
+			&i.Note,
+			&i.Priority,
+			&i.DueAt,
+			&i.DueDate,
+			&i.Status,
+			&i.CompletedAt,
+			&i.ReminderOverride,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

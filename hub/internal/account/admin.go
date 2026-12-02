@@ -266,7 +266,7 @@ func resetPassword(d *core.Deps) fiber.Handler {
 		if len(fields) > 0 {
 			return api.Validation(fields)
 		}
-		hash, err := core.HashPassword(in.NewPassword)
+		hash, err := core.HashPassword(c.Context(), in.NewPassword)
 		if err != nil {
 			return err
 		}

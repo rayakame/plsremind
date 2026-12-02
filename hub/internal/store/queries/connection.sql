@@ -24,7 +24,8 @@ RETURNING *;
 DELETE FROM connections WHERE id = @id;
 
 -- name: GetConnectionByToken :one
-SELECT * FROM connections WHERE token_hash = @token_hash AND enabled;
+-- Apps for password logins were refused only later; one made before stays locked out.
+SELECT * FROM connections WHERE token_hash = @token_hash AND enabled AND provider <> 'password';
 
 -- name: TouchConnection :exec
 UPDATE connections SET last_used_at = @now WHERE id = @id;
@@ -91,3 +92,10 @@ WHERE d.user_id = @user_id
   AND d.connection_id IS NOT NULL
   AND d.status IN ('pending', 'delivered', 'failed', 'expired')
 ORDER BY d.connection_id, d.created_at DESC, d.id DESC;
+
+-- name: ResetGrantsWithoutIdentity :exec
+-- Once the user has no account left at the provider, what they allowed its apps falls back to the default.
+UPDATE connection_grants g SET enabled = NULL
+FROM connections c
+WHERE g.connection_id = c.id AND g.user_id = @user_id AND c.provider = @provider
+  AND NOT EXISTS (SELECT 1 FROM identities i WHERE i.user_id = @user_id AND i.provider = @provider);

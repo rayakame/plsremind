@@ -30,6 +30,8 @@ export interface Info {
   readonly version: string;
   readonly gatewayUrl: string;
   readonly setupRequired: boolean;
+  /** True while setup still has to happen and wants the operator's setup code. */
+  readonly setupTokenRequired: boolean;
   readonly registration: Registration;
   readonly loginMethods: readonly LoginMethod[];
 }

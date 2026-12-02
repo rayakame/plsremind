@@ -142,7 +142,7 @@ func SessionPrincipal(ctx context.Context, d *core.Deps, value string) (Principa
 	}
 	now := d.Now()
 	q := d.Q()
-	row, err := q.GetSessionUser(ctx, sqlc.GetSessionUserParams{TokenHash: core.HashToken(value), Now: now})
+	row, err := q.GetSessionUser(ctx, sqlc.GetSessionUserParams{TokenHash: core.HashToken(value), Now: now, LoggedInAfter: now.Add(-sessionMaxAge)})
 	if store.IsNotFound(err) {
 		return Principal{}, false, nil
 	}
