@@ -11,7 +11,7 @@
       "release-type": "simple",
       "component": "plsremind",
       "include-component-in-tag": false,
-      "exclude-paths": ["sdk/python", "sdk/ts", "site"],
+      "exclude-paths": ["sdk/python", "sdk/ts", "site", "backup"],
       "extra-files": [
         {
           "type": "generic",
