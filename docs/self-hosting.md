@@ -96,15 +96,16 @@ through the API and the gateway only, and keeps a small SQLite file of its own.
    animated [`brand/export/avatar-animated.gif`](../brand/export/avatar-animated.gif), which
    Discord plays on hover, and the profile banner can be the animated
    [`brand/export/banner-animated.gif`](../brand/export/banner-animated.gif). Set them through
-   the API with the bot token in `DISCORD_TOKEN`, once with `avatar` and once with `banner`:
+   the API with the bot token in `DISCORD_TOKEN`, once with `avatar` and once with `banner`. In
+   bash the header comes from a process substitution, so the token never shows up in the process list:
 
-   ```sh
+   ```bash
    for field in avatar banner; do
      { printf '{"%s":"data:image/gif;base64,' "$field"
        base64 < "brand/export/$field-animated.gif" | tr -d '\n'
        printf '"}'; } |
-       curl -X PATCH -H "Authorization: Bot $DISCORD_TOKEN" -H 'Content-Type: application/json' \
-         --data-binary @- https://discord.com/api/v10/users/@me
+       curl -X PATCH -H @<(printf 'Authorization: Bot %s' "$DISCORD_TOKEN") \
+         -H 'Content-Type: application/json' --data-binary @- https://discord.com/api/v10/users/@me
    done
    ```
 2. **Let people link their Discord account** with the same application. Configure the

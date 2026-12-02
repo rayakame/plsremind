@@ -382,8 +382,8 @@ def check():
             problems.append(f"{name}: {path.stat().st_size} bytes, more than {GIF_MAX_BYTES}")
         try:
             gif = gif_info(path)
-        except ValueError as error:
-            problems.append(f"{name}: {error}")
+        except (ValueError, struct.error, IndexError) as error:
+            problems.append(f"{name}: unreadable GIF ({error})")
             continue
         if gif["size"] != want:
             problems.append(f"{name}: size {gif['size']}, want {want}")

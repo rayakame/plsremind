@@ -40,8 +40,11 @@ The avatar swaps the bubble and the background: a white bubble with "pls" in ind
 The animated avatar comes from `plsremind-avatar.ecproj`, edited in EffectCraft: a composition `avatar` with named
 layers (`Hintergrund`, `Blase`, the precomposition `pls` with `p`, `l` and `s`, `Haken`, `Schwingungen`) and markers
 for its three parts. Its first and last frames are the static avatar, so the loop has no seam. Its shapes are copies
-of `export/avatar.svg`, not linked to the VectorCraft file: when the bubble or the letters change there, paste them
-into the EffectCraft project again. `check.py` fails when the animation's first frame no longer matches the avatar.
+of `export/avatar.svg`, not linked to the VectorCraft file. After changing the bubble or the letters in VectorCraft,
+run `./export.sh` to update `export/avatar.svg`, paste the new shapes into the EffectCraft project and save it, then
+run `./export.sh` again so the GIF comes from the updated project. `check.py` compares the animation's first frame
+with `avatar-1024.png` within a tolerance: it fails when more than 1 % of the pixels differ by more than 48 in a
+colour channel. That catches moved or missing shapes, not small colour shifts, so it does not replace the update.
 
 The banner comes from `plsremind-banner.ecproj`: the composition `Kaskade` places twenty copies of the precomposition
 `Nerv-Blase`, then `Wisch-Haken` and `done`. The bottom left of the banner stays calm because Discord puts the avatar
