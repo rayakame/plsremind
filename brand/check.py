@@ -32,8 +32,10 @@ PNGS = {
 INDIGO = "#5b5bf0"
 LIGHT = "#f4f4f5"
 LAYERS = ["icon", "icon-small", "wordmark", "wordmark-dark", "avatar"]
-GIF = "avatar-animated.gif"
-GIF_SIZE = (2048, 2048)
+GIFS = {
+    "avatar-animated.gif": (2048, 2048),
+    "banner-animated.gif": (1200, 480),
+}
 # Discord refuses larger avatars, going by user reports; there is no official number.
 GIF_MAX_BYTES = 10 * 1024 * 1024
 
@@ -304,7 +306,7 @@ def find_with_matrix(root, wanted_id):
 
 def check():
     problems = []
-    for name in list(SVGS) + list(PNGS) + [GIF]:
+    for name in list(SVGS) + list(PNGS) + list(GIFS):
         if not (EXPORT / name).is_file():
             problems.append(f"missing: export/{name}")
     if problems:
@@ -374,22 +376,25 @@ def check():
             if math.hypot(cx - 512, cy - 512) > 512:
                 problems.append(f"avatar.svg: bubble corner ({cx:.0f}, {cy:.0f}) outside the round crop")
 
-    gif_path = EXPORT / GIF
-    if gif_path.stat().st_size > GIF_MAX_BYTES:
-        problems.append(f"{GIF}: {gif_path.stat().st_size} bytes, more than {GIF_MAX_BYTES}")
-    try:
-        gif = gif_info(gif_path)
-    except ValueError as error:
-        problems.append(f"{GIF}: {error}")
-    else:
-        if gif["size"] != GIF_SIZE:
-            problems.append(f"{GIF}: size {gif['size']}, want {GIF_SIZE}")
+    for name, want in GIFS.items():
+        path = EXPORT / name
+        if path.stat().st_size > GIF_MAX_BYTES:
+            problems.append(f"{name}: {path.stat().st_size} bytes, more than {GIF_MAX_BYTES}")
+        try:
+            gif = gif_info(path)
+        except ValueError as error:
+            problems.append(f"{name}: {error}")
+            continue
+        if gif["size"] != want:
+            problems.append(f"{name}: size {gif['size']}, want {want}")
         if gif["loops"] != 0:
-            problems.append(f"{GIF}: does not loop forever")
+            problems.append(f"{name}: does not loop forever")
         if gif["frames"] < 2:
-            problems.append(f"{GIF}: {gif['frames']} frame, want an animation")
+            problems.append(f"{name}: {gif['frames']} frame, want an animation")
         elif gif["first"] != gif["last"]:
-            problems.append(f"{GIF}: the last frame differs from the first, the loop jumps")
+            problems.append(f"{name}: the last frame differs from the first, the loop jumps")
+        if name != "avatar-animated.gif":
+            continue
         # The animation is a hand copy of the avatar in EffectCraft; this catches the two drifting apart.
         width, height, still = png_rgb(EXPORT / "avatar-1024.png")
         step, frame, off = gif["size"][0] // width, gif["first"], 0
@@ -399,7 +404,7 @@ def check():
                 if max(abs(frame[at + c] - still[ref + c]) for c in range(3)) > 48:
                     off += 1
         if off > width * height // 100:
-            problems.append(f"{GIF}: the first frame differs from avatar-1024.png")
+            problems.append(f"{name}: the first frame differs from avatar-1024.png")
     return problems
 
 

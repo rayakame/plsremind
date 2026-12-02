@@ -94,14 +94,18 @@ through the API and the gateway only, and keeps a small SQLite file of its own.
    [`brand/export/avatar-1024.png`](../brand/export/avatar-1024.png) as the App Icon under
    General Information and as the bot's icon under Bot. The bot's avatar can also be the
    animated [`brand/export/avatar-animated.gif`](../brand/export/avatar-animated.gif), which
-   Discord plays on hover; set it through the API with the bot token in `DISCORD_TOKEN`:
+   Discord plays on hover, and the profile banner can be the animated
+   [`brand/export/banner-animated.gif`](../brand/export/banner-animated.gif). Set them through
+   the API with the bot token in `DISCORD_TOKEN`, once with `avatar` and once with `banner`:
 
    ```sh
-   { printf '{"avatar":"data:image/gif;base64,'
-     base64 < brand/export/avatar-animated.gif | tr -d '\n'
-     printf '"}'; } |
-     curl -X PATCH -H "Authorization: Bot $DISCORD_TOKEN" -H 'Content-Type: application/json' \
-       --data-binary @- https://discord.com/api/v10/users/@me
+   for field in avatar banner; do
+     { printf '{"%s":"data:image/gif;base64,' "$field"
+       base64 < "brand/export/$field-animated.gif" | tr -d '\n'
+       printf '"}'; } |
+       curl -X PATCH -H "Authorization: Bot $DISCORD_TOKEN" -H 'Content-Type: application/json' \
+         --data-binary @- https://discord.com/api/v10/users/@me
+   done
    ```
 2. **Let people link their Discord account** with the same application. Configure the
    login provider `discord` as described above with `"link_enabled": true`, with the client

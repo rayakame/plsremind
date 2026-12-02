@@ -18,6 +18,7 @@ The plsremind logo is a speech bubble with "pls" in it. The wordmark puts "remin
 | `export/avatar.svg`, `export/avatar-1024.png` | avatar for the Discord bot and other places that crop to a circle |
 | `export/avatar-180.png` | apple-touch-icon: iOS puts transparent icons on black, the avatar is opaque |
 | `export/avatar-animated.gif` | the avatar animated for the Discord bot: the bubble rings, a check is drawn, "pls" comes back; 2048 px, loops |
+| `export/banner-animated.gif` | profile banner for the Discord bot: "pls" bubbles pile up until a check wipes them away; 1200 × 480 px, loops |
 | `export/wordmark.svg`, `export/wordmark@2x.png` | wordmark on light backgrounds |
 | `export/wordmark-dark.svg`, `export/wordmark-dark@2x.png` | wordmark on dark backgrounds |
 
@@ -41,6 +42,10 @@ layers (`Hintergrund`, `Blase`, the precomposition `pls` with `p`, `l` and `s`, 
 for its three parts. Its first and last frames are the static avatar, so the loop has no seam. Its shapes are copies
 of `export/avatar.svg`, not linked to the VectorCraft file: when the bubble or the letters change there, paste them
 into the EffectCraft project again. `check.py` fails when the animation's first frame no longer matches the avatar.
+
+The banner comes from `plsremind-banner.ecproj`: the composition `Kaskade` places twenty copies of the precomposition
+`Nerv-Blase`, then `Wisch-Haken` and `done`. The bottom left of the banner stays calm because Discord puts the avatar
+there.
 
 `plsremind-logo.vectorcraft` is the source, with one artboard per variant. Edit it in VectorCraft, then
 regenerate and check the exports:
