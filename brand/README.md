@@ -17,7 +17,7 @@ The plsremind logo is a speech bubble with "pls" in it. The wordmark puts "remin
 | `export/icon-180.png`, `export/icon-192.png` | touch and app icons |
 | `export/avatar.svg`, `export/avatar-1024.png` | avatar for the Discord bot and other places that crop to a circle |
 | `export/avatar-180.png` | apple-touch-icon: iOS puts transparent icons on black, the avatar is opaque |
-| `export/avatar-animated.gif` | the avatar animated for the Discord bot: the bubble rings, a check is drawn, "pls" comes back; 512 px, loops |
+| `export/avatar-animated.gif` | the avatar animated for the Discord bot: the bubble rings, a check is drawn, "pls" comes back; 2048 px, loops |
 | `export/wordmark.svg`, `export/wordmark@2x.png` | wordmark on light backgrounds |
 | `export/wordmark-dark.svg`, `export/wordmark-dark@2x.png` | wordmark on dark backgrounds |
 

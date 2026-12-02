@@ -33,7 +33,7 @@ INDIGO = "#5b5bf0"
 LIGHT = "#f4f4f5"
 LAYERS = ["icon", "icon-small", "wordmark", "wordmark-dark", "avatar"]
 GIF = "avatar-animated.gif"
-GIF_SIZE = (512, 512)
+GIF_SIZE = (2048, 2048)
 # Discord refuses larger avatars, going by user reports; there is no official number.
 GIF_MAX_BYTES = 10 * 1024 * 1024
 
@@ -87,9 +87,7 @@ def gif_info(path):
     if flags & 0x80:
         n = 3 << ((flags & 7) + 1)
         gct, pos = data[pos : pos + n], pos + n
-    canvas = bytearray(width * height * 3)
-    first = loops = None
-    frames, disposal, transparent = 0, 0, None
+    loops, frames, disposal, transparent = None, [], 0, None
 
     def sub_blocks(at):
         chunks = []
@@ -119,36 +117,52 @@ def gif_info(path):
                 table, pos = data[pos : pos + n], pos + n
             min_size = data[pos]
             raw, pos = sub_blocks(pos + 1)
-            pixels = lzw_decode(raw, min_size, w * h)
-            if f & 0x40:
-                rows = [pixels[r * w : (r + 1) * w] for r in range(h)]
-                order = list(range(0, h, 8)) + list(range(4, h, 8)) + list(range(2, h, 4)) + list(range(1, h, 2))
-                lines = [b""] * h
-                for row, target in zip(rows, order):
-                    lines[target] = row
-                pixels = b"".join(lines)
-            saved = bytes(canvas) if disposal == 3 else None
-            for r in range(h):
-                line = pixels[r * w : (r + 1) * w]
-                base = ((y + r) * width + x) * 3
-                for c, index in enumerate(line):
-                    if index != transparent:
-                        canvas[base + c * 3 : base + c * 3 + 3] = table[index * 3 : index * 3 + 3]
-            frames += 1
-            if first is None:
-                first = bytes(canvas)
-            last = bytes(canvas)
-            if disposal == 2:
-                fill = bytes(3) if transparent is not None or gct is None else gct[bg * 3 : bg * 3 + 3]
-                for r in range(h):
-                    base = ((y + r) * width + x) * 3
-                    canvas[base : base + w * 3] = fill * w
-            elif disposal == 3:
-                canvas[:] = saved
+            frames.append((x, y, w, h, bool(f & 0x40), table, min_size, raw, disposal, transparent))
             disposal, transparent = 0, None
         else:
             raise ValueError(f"unexpected block 0x{kind:02x}")
-    return {"frames": frames, "loops": loops, "size": (width, height), "first": first, "last": last}
+    if not frames:
+        raise ValueError("no frames")
+
+    def composite(canvas, frame):
+        x, y, w, h, interlaced, table, min_size, raw, disposal, transparent = frame
+        pixels = lzw_decode(raw, min_size, w * h)
+        if interlaced:
+            order = list(range(0, h, 8)) + list(range(4, h, 8)) + list(range(2, h, 4)) + list(range(1, h, 2))
+            lines = [b""] * h
+            for r, target in enumerate(order):
+                lines[target] = pixels[r * w : (r + 1) * w]
+            pixels = b"".join(lines)
+        colours = [table[i * 3 : i * 3 + 3] for i in range(len(table) // 3)]
+        saved = bytes(canvas) if disposal == 3 else None
+        if (x, y, w, h) == (0, 0, width, height) and transparent is None:
+            canvas[:] = b"".join(colours[i] for i in pixels)
+        else:
+            for r in range(h):
+                base = ((y + r) * width + x) * 3
+                for c, index in enumerate(pixels[r * w : (r + 1) * w]):
+                    if index != transparent:
+                        canvas[base + c * 3 : base + c * 3 + 3] = colours[index]
+        shown = bytes(canvas)
+        if disposal == 2:
+            fill = bytes(3) if transparent is not None or gct is None else gct[bg * 3 : bg * 3 + 3]
+            for r in range(h):
+                base = ((y + r) * width + x) * 3
+                canvas[base : base + w * 3] = fill * w
+        elif disposal == 3:
+            canvas[:] = saved
+        return shown
+
+    first = composite(bytearray(width * height * 3), frames[0])
+    # A full, opaque frame hides everything before it, so the end can be rebuilt from the last one.
+    start = max(
+        (i for i, f in enumerate(frames) if f[:4] == (0, 0, width, height) and f[9] is None and f[8] != 3),
+        default=0,
+    )
+    canvas = bytearray(width * height * 3)
+    for frame in frames[start:]:
+        last = composite(canvas, frame)
+    return {"frames": len(frames), "loops": loops, "size": (width, height), "first": first, "last": last}
 
 
 def png_rgb(path):
@@ -185,16 +199,6 @@ def png_rgb(path):
             out += line[i : i + 3]
         prev = line
     return width, height, bytes(out)
-
-
-def halve(width, height, rgb):
-    out = bytearray()
-    for y in range(0, height, 2):
-        for x in range(0, width, 2):
-            for c in range(3):
-                total = sum(rgb[((y + dy) * width + x + dx) * 3 + c] for dy in (0, 1) for dx in (0, 1))
-                out.append(total // 4)
-    return bytes(out)
 
 
 def parse_transform(text):
@@ -388,9 +392,13 @@ def check():
             problems.append(f"{GIF}: the last frame differs from the first, the loop jumps")
         # The animation is a hand copy of the avatar in EffectCraft; this catches the two drifting apart.
         width, height, still = png_rgb(EXPORT / "avatar-1024.png")
-        reference = halve(width, height, still)
-        off = sum(1 for a, b in zip(gif["first"], reference) if abs(a - b) > 48)
-        if off > len(reference) // 100:
+        step, frame, off = gif["size"][0] // width, gif["first"], 0
+        for y in range(height if step else 0):
+            for x in range(width):
+                at, ref = ((y * step) * gif["size"][0] + x * step) * 3, (y * width + x) * 3
+                if max(abs(frame[at + c] - still[ref + c]) for c in range(3)) > 48:
+                    off += 1
+        if off > width * height // 100:
             problems.append(f"{GIF}: the first frame differs from avatar-1024.png")
     return problems
 

@@ -29,4 +29,4 @@ png avatar-180.png 4 0.17578125
 png wordmark@2x.png 2 2
 png wordmark-dark@2x.png 3 2
 
-effectcraft-cli --project plsremind-avatar.ecproj render --comp avatar --out export/avatar-animated.gif --format gif --resolution half >/dev/null
+effectcraft-cli --project plsremind-avatar.ecproj render --comp avatar --out export/avatar-animated.gif --format gif --resolution 2 >/dev/null
