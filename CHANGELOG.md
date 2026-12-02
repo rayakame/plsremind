@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0](https://github.com/rayakame/plsremind/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* compose.yaml and stack.yaml no longer fall back to the database password plsremind. An instance that never set POSTGRES_PASSWORD adds POSTGRES_PASSWORD=plsremind to its .env before updating.
+
+### Features
+
+* animated avatar and banner for the Discord bot ([#30](https://github.com/rayakame/plsremind/issues/30)) ([8870b79](https://github.com/rayakame/plsremind/commit/8870b7907ea91795a08abb30bf73095a481a6f1b))
+* hub and bot read their secrets from files ([#35](https://github.com/rayakame/plsremind/issues/35)) ([19c49cf](https://github.com/rayakame/plsremind/commit/19c49cf198e558ab54d350ede761eb1307782182))
+* security fixes before the official instance ([#31](https://github.com/rayakame/plsremind/issues/31)) ([8ee6be1](https://github.com/rayakame/plsremind/commit/8ee6be17caefe85e9134a36d6d7760dc734a07ae))
+
+
+### Bug Fixes
+
+* **release:** publish the npm package from its path ([#26](https://github.com/rayakame/plsremind/issues/26)) ([56a9b70](https://github.com/rayakame/plsremind/commit/56a9b708d6cb80ea725f2d766a4d7b53af5e5502))
+
 ## 0.1.0 (2026-12-01)
 
 
