@@ -93,7 +93,7 @@ spec:
     spec:
       containers:
         - name: hub
-          image: ghcr.io/rayakame/plsremind:0.1
+          image: ghcr.io/rayakame/plsremind:0.2
           # The series tag moves with every fix; a restart then pulls the newest.
           imagePullPolicy: Always
           env:
@@ -197,7 +197,7 @@ spec:
       terminationGracePeriodSeconds: 20
       containers:
         - name: discord
-          image: ghcr.io/rayakame/plsremind-discord:0.1
+          image: ghcr.io/rayakame/plsremind-discord:0.2
           # The series tag moves with every fix; a restart then pulls the newest.
           imagePullPolicy: Always
           env:

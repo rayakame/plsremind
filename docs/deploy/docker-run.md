@@ -28,7 +28,7 @@ docker run -d --name hub --network plsremind --restart unless-stopped -p 127.0.0
   -e PLSREMIND_PUBLIC_URL=https://todo.example.com \
   -e PLSREMIND_SECRET_KEY="$PLSREMIND_SECRET_KEY" \
   -e PLSREMIND_PROXY_HEADER=X-Forwarded-For \
-  ghcr.io/rayakame/plsremind:0.1
+  ghcr.io/rayakame/plsremind:0.2
 ```
 
 The hub ends while the database is not ready yet and `--restart` starts it again, so the order
@@ -49,7 +49,7 @@ docker run -d --name discord --network plsremind --restart unless-stopped --stop
   -e PLSREMIND_URL=http://hub:8080 \
   -e PLSREMIND_PUBLIC_URL=https://todo.example.com \
   -v plsremind-discord:/data \
-  ghcr.io/rayakame/plsremind-discord:0.1
+  ghcr.io/rayakame/plsremind-discord:0.2
 ```
 
 ## Updating
@@ -59,12 +59,12 @@ with its `docker run` command from above (`docker stop` gives the bot the time i
 finish). In a new shell, set the variables to the values you kept first:
 
 ```sh
-docker pull ghcr.io/rayakame/plsremind:0.1
+docker pull ghcr.io/rayakame/plsremind:0.2
 docker stop hub && docker rm hub
 ```
 
 Then the hub's `docker run` command again. The bot, if you run it, the same way with
-`ghcr.io/rayakame/plsremind-discord:0.1`, the container `discord` and its command. The volumes
+`ghcr.io/rayakame/plsremind-discord:0.2`, the container `discord` and its command. The volumes
 keep the data. For a new series, see [updating](updating.md).
 
 ## Backups
