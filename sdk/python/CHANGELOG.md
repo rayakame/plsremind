@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/rayakame/plsremind/compare/sdk-python-v0.1.0...sdk-python-v0.1.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* the SDKs refuse redirects and bound what they wait for ([#32](https://github.com/rayakame/plsremind/issues/32)) ([0c58806](https://github.com/rayakame/plsremind/commit/0c58806eafcb992c8291f2697d92ca4c37a70166))
+
 ## 0.1.0 (2026-12-01)
 
 
