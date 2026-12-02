@@ -17,6 +17,7 @@ The plsremind logo is a speech bubble with "pls" in it. The wordmark puts "remin
 | `export/icon-180.png`, `export/icon-192.png` | touch and app icons |
 | `export/avatar.svg`, `export/avatar-1024.png` | avatar for the Discord bot and other places that crop to a circle |
 | `export/avatar-180.png` | apple-touch-icon: iOS puts transparent icons on black, the avatar is opaque |
+| `export/avatar-animated.gif` | the avatar animated for the Discord bot: the bubble rings, a check is drawn, "pls" comes back; 512 px, loops |
 | `export/wordmark.svg`, `export/wordmark@2x.png` | wordmark on light backgrounds |
 | `export/wordmark-dark.svg`, `export/wordmark-dark@2x.png` | wordmark on dark backgrounds |
 
@@ -35,6 +36,12 @@ The avatar swaps the bubble and the background: a white bubble with "pls" in ind
 
 ## Editing
 
+The animated avatar comes from `plsremind-avatar.ecproj`, edited in EffectCraft: a composition `avatar` with named
+layers (`Hintergrund`, `Blase`, the precomposition `pls` with `p`, `l` and `s`, `Haken`, `Schwingungen`) and markers
+for its three parts. Its first and last frames are the static avatar, so the loop has no seam. Its shapes are copies
+of `export/avatar.svg`, not linked to the VectorCraft file: when the bubble or the letters change there, paste them
+into the EffectCraft project again. `check.py` fails when the animation's first frame no longer matches the avatar.
+
 `plsremind-logo.vectorcraft` is the source, with one artboard per variant. Edit it in VectorCraft, then
 regenerate and check the exports:
 
@@ -43,7 +50,7 @@ regenerate and check the exports:
 python3 check.py
 ```
 
-`export.sh` needs `vectorcraft-cli` and Python 3, `check.py` only Python 3. The letters are outlines set in Inter Display Black
+`export.sh` needs `vectorcraft-cli`, `effectcraft-cli` and Python 3, `check.py` only Python 3. The letters are outlines set in Inter Display Black
 ([Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1)); the font is only needed to set new text.
 
 In the icon the bubble and the letters are separate shapes, named `bubble`, `p`, `l` and `s`. The SVGs keep

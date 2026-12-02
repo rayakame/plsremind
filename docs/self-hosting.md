@@ -92,7 +92,17 @@ through the API and the gateway only, and keeps a small SQLite file of its own.
    so that adding the app in Discord links the account in plsremind too. Under Bot, create a
    token. The bot needs no privileged intents. For the plsremind look, upload
    [`brand/export/avatar-1024.png`](../brand/export/avatar-1024.png) as the App Icon under
-   General Information and as the bot's icon under Bot.
+   General Information and as the bot's icon under Bot. The bot's avatar can also be the
+   animated [`brand/export/avatar-animated.gif`](../brand/export/avatar-animated.gif), which
+   Discord plays on hover; set it through the API with the bot token in `DISCORD_TOKEN`:
+
+   ```sh
+   { printf '{"avatar":"data:image/gif;base64,'
+     base64 < brand/export/avatar-animated.gif | tr -d '\n'
+     printf '"}'; } |
+     curl -X PATCH -H "Authorization: Bot $DISCORD_TOKEN" -H 'Content-Type: application/json' \
+       --data-binary @- https://discord.com/api/v10/users/@me
+   ```
 2. **Let people link their Discord account** with the same application. Configure the
    login provider `discord` as described above with `"link_enabled": true`, with the client
    ID and secret under OAuth2. Once the bot is an app with this Application ID (next step),
