@@ -76,7 +76,7 @@ func Main(m *testing.M) {
 	if err := exec(ctx, "CREATE DATABASE "+templateName); err != nil {
 		log.Fatalf("create template: %v", err)
 	}
-	if err := store.Migrate(ctx, urlFor(templateName)); err != nil {
+	if err := store.Migrate(ctx, urlFor(templateName), ""); err != nil {
 		log.Fatalf("migrate template: %v", err)
 	}
 	code := m.Run()
@@ -146,7 +146,7 @@ func NewWith(t *testing.T, configure func(d *Deps)) *Env {
 	ctx := context.Background()
 	name := fmt.Sprintf("t_%d_%d", os.Getpid(), dbCounter.Add(1))
 	require.NoError(t, exec(ctx, fmt.Sprintf("CREATE DATABASE %s TEMPLATE %s", name, templateName)))
-	pool, err := store.Open(ctx, urlFor(name))
+	pool, err := store.Open(ctx, urlFor(name), "")
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		pool.Close()

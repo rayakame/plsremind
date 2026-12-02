@@ -22,6 +22,17 @@ database's password that way, so that it may contain any character. In `.env`, p
 with `$` or `#` in single quotes: without them, Compose replaces `$name` and reads ` #` as the
 start of a comment.
 
+## Secrets in files
+
+`PLSREMIND_SECRET_KEY`, `PLSREMIND_SETUP_TOKEN`, `DISCORD_TOKEN` and `PLSREMIND_TOKEN` can each
+come from a file instead: `PLSREMIND_SECRET_KEY_FILE` and so on name the file, whose content is
+the value, without trailing line breaks. The database's password has its own,
+`PLSREMIND_DATABASE_PASSWORD_FILE`, in place of `PGPASSWORD` or a password in
+`PLSREMIND_DATABASE_URL`. A program that finds a value both in a variable and in its file
+stops and names both, so an old value is never used by mistake. Docker secrets, mounted
+under `/run/secrets/`, are the usual way to provide such files; see
+[Docker Swarm](swarm.md#adapting-stackyaml).
+
 ## The Discord bot
 
 | Variable | Required | Meaning |

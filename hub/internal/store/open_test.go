@@ -12,12 +12,12 @@ import (
 
 func TestThePoolHasRoomBeyondTheGatewaysListener(t *testing.T) {
 	url := testkit.New(t).DatabaseURL()
-	pool, err := store.Open(context.Background(), url)
+	pool, err := store.Open(context.Background(), url, "")
 	require.NoError(t, err)
 	defer pool.Close()
 	require.EqualValues(t, 20, pool.Config().MaxConns)
 
-	pool, err = store.Open(context.Background(), url+"&pool_max_conns=7")
+	pool, err = store.Open(context.Background(), url+"&pool_max_conns=7", "")
 	require.NoError(t, err)
 	defer pool.Close()
 	require.EqualValues(t, 7, pool.Config().MaxConns)

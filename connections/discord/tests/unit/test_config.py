@@ -51,6 +51,30 @@ def test_every_missing_variable_is_named() -> None:
     assert "PLSREMIND_DISCORD_DB" not in str(caught.value)
 
 
+def test_the_tokens_come_from_files(tmp_path: pathlib.Path) -> None:
+    discord = tmp_path / "discord"
+    discord.write_text(FULL["DISCORD_TOKEN"] + "\n")
+    hub = tmp_path / "hub"
+    hub.write_text("plsr_con_from_file\r\n")
+    env = {**FULL, "DISCORD_TOKEN": "", "PLSREMIND_TOKEN": ""}
+    config = Config.from_env({**env, "DISCORD_TOKEN_FILE": str(discord), "PLSREMIND_TOKEN_FILE": str(hub)})
+    assert config.discord_token == FULL["DISCORD_TOKEN"]
+    assert config.hub_token == "plsr_con_from_file"
+
+
+def test_a_token_set_twice_is_refused(tmp_path: pathlib.Path) -> None:
+    hub = tmp_path / "hub"
+    hub.write_text("plsr_con_from_file")
+    with pytest.raises(ConfigError, match="PLSREMIND_TOKEN and PLSREMIND_TOKEN_FILE"):
+        Config.from_env({**FULL, "PLSREMIND_TOKEN_FILE": str(hub)})
+
+
+def test_a_missing_token_file_is_named(tmp_path: pathlib.Path) -> None:
+    env = {**FULL, "DISCORD_TOKEN": "", "DISCORD_TOKEN_FILE": str(tmp_path / "absent")}
+    with pytest.raises(ConfigError, match="DISCORD_TOKEN_FILE"):
+        Config.from_env(env)
+
+
 @pytest.mark.parametrize("empty", ["", "   "])
 def test_an_empty_value_counts_as_missing(empty: str) -> None:
     with pytest.raises(ConfigError, match="DISCORD_TOKEN"):
