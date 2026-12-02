@@ -7,6 +7,7 @@
     ":semanticCommits"
   ],
   "timezone": "Europe/Berlin",
+  "minimumReleaseAge": "3 days",
   "schedule": ["before 6am on monday"],
   "ignoreDeps": [
     "ghcr.io/rayakame/plsremind",
@@ -71,6 +72,14 @@
       ],
       "datasourceTemplate": "pypi",
       "depNameTemplate": "uv"
+    },
+    {
+      "customType": "regex",
+      "description": "The twine that checks the Python SDK's packages.",
+      "managerFilePatterns": ["/^\\.github/workflows/sdk-python\\.yml$/"],
+      "matchStrings": ["uvx twine==(?<currentValue>[^\\s]+)"],
+      "datasourceTemplate": "pypi",
+      "depNameTemplate": "twine"
     }
   ]
 }

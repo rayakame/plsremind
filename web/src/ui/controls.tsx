@@ -101,7 +101,7 @@ export function Toggle(props: {
 export function Segmented<T extends string>(props: {
   label: string;
   value: T;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; disabled?: boolean }[];
   onChange: (value: T) => void;
   disabled?: boolean | undefined;
   describedBy?: string | undefined;
@@ -113,7 +113,7 @@ export function Segmented<T extends string>(props: {
           key={option.value}
           type="button"
           aria-pressed={option.value === props.value}
-          disabled={props.disabled}
+          disabled={props.disabled || option.disabled}
           onClick={() => props.onChange(option.value)}
         >
           {option.label}

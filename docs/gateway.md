@@ -232,8 +232,9 @@ The hub sends everything after `seq` again and finishes with the `RESUMED` dispa
 You then continue as if nothing had happened.
 
 The hub keeps a session for 5 minutes after its connection dropped and buffers up to
-5000 events for it. If the session is gone, the buffer overflowed, or the hub was
-restarted, it answers with **Invalid Session** (`{"op": 9, "d": false}`). The connection
+5000 events or 8 MiB for it, less when the hub as a whole holds too much. If the session
+is gone, the buffer overflowed, or the hub was restarted, it answers with **Invalid
+Session** (`{"op": 9, "d": false}`). The connection
 stays open: send Identify, and build your state again from the fresh `user.sync`.
 
 ## Reminders

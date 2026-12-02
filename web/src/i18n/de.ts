@@ -34,6 +34,7 @@ export const de: Texts = {
   "account.setup": "{name} einrichten",
   "account.setupLead": "Lege das erste Konto an. Es verwaltet diese Instanz.",
   "account.create": "Konto anlegen",
+  "account.setupToken": "Setup-Code",
   "account.username": "Benutzername",
   "account.password": "Passwort",
   "account.inviteCode": "Einladungscode",
@@ -69,7 +70,12 @@ export const de: Texts = {
   "errors.password_exists": "Es ist schon ein Passwort gesetzt.",
   "errors.provider_error": "Der andere Dienst hat nicht wie erwartet geantwortet.",
   "errors.provider_in_use": "Konten melden sich noch auf diesem Weg an.",
+  "errors.invalid_setup_token": "Der Setup-Code stimmt nicht. Er steht in PLSREMIND_SETUP_TOKEN.",
   "errors.rate_limited": "Zu viele Anfragen. Warte einen Moment.",
+  "errors.busy": "Gerade melden sich zu viele gleichzeitig an. Versuch es gleich noch einmal.",
+  "errors.password_changed": "Das Passwort wurde inzwischen geändert. Versuch es noch einmal.",
+  "errors.item_limit":
+    "Du hast so viele offene Todos, wie diese Instanz erlaubt. Erledige oder lösche zuerst welche.",
   "errors.test_unavailable":
     "Diese App kann dir keinen Test schicken: Sie erinnert nicht, darf nicht für dich handeln oder kennt kein Konto von dir.",
   "errors.test_closed": "Der Test ist schon vorbei.",
@@ -299,8 +305,8 @@ export const de: Texts = {
   "linked.title": "{name} ist verknüpft",
   "linked.as": "Du bist jetzt als {name} verknüpft.",
   "linked.asHandle": "Du bist jetzt als {name} (@{handle}) verknüpft.",
-  "link.leaving": "Weiter zu {name}, um dein Konto zu verknüpfen.",
-  "link.continue": "Weiter zu {name}",
+  "link.ask": "Dein {name}-Konto mit plsremind verknüpfen?",
+  "link.continue": "{name} verknüpfen",
   "linked.added": "Mit der Verknüpfung hinzugefügt",
   "linked.nextAdded": "Die Verknüpfung hat diese Apps auch zu deinem {name}-Konto hinzugefügt.",
   "linked.next": "So geht es weiter",
@@ -394,6 +400,11 @@ export const de: Texts = {
   "pw.text": "Eine Änderung meldet deine anderen Sitzungen ab und entfernt deine Tokens.",
   "pw.setText":
     "Mit Benutzername und Passwort kannst du dich auch ohne den anderen Dienst anmelden.",
+  "sessions.title": "Sitzungen",
+  "sessions.text":
+    "Irgendwo angemeldet, wo du es nicht mehr nutzt? Das meldet jeden anderen Browser und jedes andere Gerät ab; dieses bleibt angemeldet.",
+  "sessions.end": "Überall sonst abmelden",
+  "sessions.ended": "Alle anderen Sitzungen sind abgemeldet.",
   "account.deleteTitle": "Konto löschen",
   "account.deleteText": "Deine Einträge, Listen und Einstellungen werden endgültig gelöscht.",
   "account.deleteOpen": "Mein Konto löschen",

@@ -11,8 +11,10 @@ first account, login providers, apps and the Discord bot. The examples use
 
 1. **Create the admin.** Open the hub's address in a browser. A new instance asks for its
    first account, which becomes the admin, whoever creates it; so create it before others can
-   reach the hub, as the guides in [docs/deploy](deploy/README.md) describe. The same can be
-   done without a browser: a new instance accepts exactly one call to `POST /api/v1/setup`:
+   reach the hub, as the guides in [docs/deploy](deploy/README.md) describe. If others may reach
+   it first, set a setup code in `PLSREMIND_SETUP_TOKEN` before the start: the hub then asks for
+   it along with the first account. The same can be done without a browser: a new instance
+   accepts exactly one call to `POST /api/v1/setup`, with `"setup_token"` if a code is set:
 
    ```sh
    curl -c cookies.txt -H 'Content-Type: application/json' \
@@ -138,6 +140,6 @@ own button under Settings, Apps. Running it next to the first is described for
 
 ## API documentation
 
-The REST API is described in [`docs/api/openapi.yaml`](api/openapi.yaml). Run `make docs` in
-`hub/` to render it to `docs/api/index.html`. The gateway is described in
+The REST API is described in [`docs/api/openapi.yaml`](api/openapi.yaml). Run `npm ci` at the
+root of the repository once, then `make docs` in `hub/` to render it to `docs/api/index.html`. The gateway is described in
 [`docs/gateway.md`](gateway.md).

@@ -3,5 +3,8 @@
   "workspaces": [
     "sdk/ts",
     "web"
-  ]
+  ],
+  "devDependencies": {
+    "@redocly/cli": "2.76.0"
+  }
 }

@@ -28,11 +28,12 @@ func info(d *core.Deps) fiber.Handler {
 			loginMethods = append(loginMethods, fiber.Map{"key": m.Key, "type": m.Type, "name": m.Name, "login": m.LoginEnabled, "link": m.LinkEnabled})
 		}
 		return c.JSON(fiber.Map{
-			"name":           settings.Name,
-			"version":        Version,
-			"setup_required": users == 0,
-			"registration":   settings.Registration,
-			"login_methods":  loginMethods,
+			"name":                 settings.Name,
+			"version":              Version,
+			"setup_required":       users == 0,
+			"setup_token_required": users == 0 && d.Cfg.SetupToken != "",
+			"registration":         settings.Registration,
+			"login_methods":        loginMethods,
 			// http becomes ws and https becomes wss.
 			"gateway_url": "ws" + strings.TrimPrefix(d.Cfg.PublicURL, "http") + "/api/v1/gateway",
 		})

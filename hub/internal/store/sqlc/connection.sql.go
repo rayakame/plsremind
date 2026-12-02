@@ -130,9 +130,10 @@ func (q *Queries) GetConnection(ctx context.Context, id uuid.UUID) (Connection, 
 }
 
 const getConnectionByToken = `-- name: GetConnectionByToken :one
-SELECT id, name, description, provider, enabled, token_hash, created_at, last_used_at, allowed_intents, install_url FROM connections WHERE token_hash = $1 AND enabled
+SELECT id, name, description, provider, enabled, token_hash, created_at, last_used_at, allowed_intents, install_url FROM connections WHERE token_hash = $1 AND enabled AND provider <> 'password'
 `
 
+// Apps for password logins were refused only later; one made before stays locked out.
 func (q *Queries) GetConnectionByToken(ctx context.Context, tokenHash []byte) (Connection, error) {
 	row := q.db.QueryRow(ctx, getConnectionByToken, tokenHash)
 	var i Connection
@@ -350,6 +351,24 @@ func (q *Queries) ListUserConnections(ctx context.Context, userID uuid.UUID) ([]
 		return nil, err
 	}
 	return items, nil
+}
+
+const resetGrantsWithoutIdentity = `-- name: ResetGrantsWithoutIdentity :exec
+UPDATE connection_grants g SET enabled = NULL
+FROM connections c
+WHERE g.connection_id = c.id AND g.user_id = $1 AND c.provider = $2
+  AND NOT EXISTS (SELECT 1 FROM identities i WHERE i.user_id = $1 AND i.provider = $2)
+`
+
+type ResetGrantsWithoutIdentityParams struct {
+	UserID   uuid.UUID
+	Provider string
+}
+
+// Once the user has no account left at the provider, what they allowed its apps falls back to the default.
+func (q *Queries) ResetGrantsWithoutIdentity(ctx context.Context, arg ResetGrantsWithoutIdentityParams) error {
+	_, err := q.db.Exec(ctx, resetGrantsWithoutIdentity, arg.UserID, arg.Provider)
+	return err
 }
 
 const setConnectionToken = `-- name: SetConnectionToken :one

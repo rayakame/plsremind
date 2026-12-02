@@ -28,3 +28,26 @@ func TestMetricsAreOffUnlessAnAddressIsSet(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, ":9090", cfg.MetricsAddr)
 }
+
+func TestOpenItemLimit(t *testing.T) {
+	environment(t)
+	for value, want := range map[string]int{"": 5000, "120": 120, "0": 0, " 7 ": 7} {
+		t.Setenv("PLSREMIND_MAX_OPEN_ITEMS", value)
+		cfg, err := core.LoadConfig()
+		require.NoError(t, err, value)
+		require.Equal(t, want, cfg.MaxOpenItems, value)
+	}
+	for _, value := range []string{"-1", "many", "1.5"} {
+		t.Setenv("PLSREMIND_MAX_OPEN_ITEMS", value)
+		_, err := core.LoadConfig()
+		require.ErrorContains(t, err, "PLSREMIND_MAX_OPEN_ITEMS", value)
+	}
+}
+
+func TestSetupToken(t *testing.T) {
+	environment(t)
+	t.Setenv("PLSREMIND_SETUP_TOKEN", "  abc  ")
+	cfg, err := core.LoadConfig()
+	require.NoError(t, err)
+	require.Equal(t, "abc", cfg.SetupToken)
+}

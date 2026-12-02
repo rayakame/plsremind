@@ -150,7 +150,8 @@ jobs:
           }))
           PY
           echo "commit=true" >> "$GITHUB_OUTPUT"
-      # A step of its own, so that code from the release branch never runs with the app's token.
+      # Keeps the token out of the environment the release branch's code runs in. That code shares
+      # the runner, but only the release app and the owner can write the branch, as they can main.
       - if: steps.series.outputs.commit == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}

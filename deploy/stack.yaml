@@ -6,10 +6,12 @@ services:
     environment:
       # The password travels separately so that it may contain any character.
       PLSREMIND_DATABASE_URL: postgres://plsremind@db:5432/plsremind?sslmode=disable
-      PGPASSWORD: ${POSTGRES_PASSWORD:-plsremind}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD, see docs/deploy/settings.md}
       PLSREMIND_PUBLIC_URL: ${PLSREMIND_PUBLIC_URL:-http://localhost:8080}
       PLSREMIND_SECRET_KEY: ${PLSREMIND_SECRET_KEY:?set PLSREMIND_SECRET_KEY, see docs/deploy/settings.md}
       PLSREMIND_PROXY_HEADER: ${PLSREMIND_PROXY_HEADER:-}
+      PLSREMIND_MAX_OPEN_ITEMS: ${PLSREMIND_MAX_OPEN_ITEMS:-}
+      PLSREMIND_SETUP_TOKEN: ${PLSREMIND_SETUP_TOKEN:-}
       # Reachable inside this network only; the port is not published.
       PLSREMIND_METRICS_ADDR: ":9090"
     # Behind a tunnel or a proxy on the plsremind network, delete this.
@@ -39,7 +41,7 @@ services:
     image: postgres:18
     environment:
       POSTGRES_USER: plsremind
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-plsremind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD, see docs/deploy/settings.md}
       POSTGRES_DB: plsremind
     volumes:
       - db:/var/lib/postgresql

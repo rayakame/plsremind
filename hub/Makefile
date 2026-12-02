@@ -1,4 +1,5 @@
-REDOCLY := npx --yes @redocly/cli@2.76.0
+# Locked in the root package-lock.json, so that no unpinned package runs here; needs "npm ci" at the root.
+REDOCLY := npx --no-install redocly
 SPEC := ../docs/api/openapi.yaml
 
 .PHONY: test test-race generate lint build web docs

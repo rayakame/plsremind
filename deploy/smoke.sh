@@ -9,6 +9,8 @@ export COMPOSE_PROJECT_NAME=plsremind-smoke
 export PLSREMIND_PUBLIC_URL="http://localhost:18080"
 PLSREMIND_SECRET_KEY="$(openssl rand -base64 32)"
 export PLSREMIND_SECRET_KEY
+POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+export POSTGRES_PASSWORD
 PLSREMIND_GRAFANA_PASSWORD="$(openssl rand -hex 16)"
 export PLSREMIND_GRAFANA_PASSWORD
 export COMPOSE_PROFILES=

@@ -362,8 +362,12 @@ func createConnection(d *core.Deps) fiber.Handler {
 		checkText(fields, "name", in.Name, 1, 64)
 		checkText(fields, "description", in.Description, 0, 500)
 		checkInstallURL(fields, in.InstallURL)
-		if !providerPattern.MatchString(in.Provider) {
+		switch {
+		case !providerPattern.MatchString(in.Provider):
 			fields["provider"] = "Must be 1 to 32 characters: a-z, 0-9, underscore or dash."
+		case in.Provider == account.PasswordProvider:
+			// Usernames would act as external accounts, and every password user would be reachable.
+			fields["provider"] = "Must be the provider of an external account, not password."
 		}
 		intents := auth.Intents
 		if in.AllowedIntents != nil {

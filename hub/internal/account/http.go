@@ -5,6 +5,7 @@ package account
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -40,6 +41,7 @@ func Register(root, user, admin fiber.Router, d *core.Deps) {
 	user.Get("/identities", listIdentities(d))
 	user.Get("/identities/:id/avatar", identityAvatar(d))
 	user.Put("/password", auth.RequireSession(), setPassword(d))
+	user.Delete("/sessions", auth.RequireSession(), endOtherSessions(d))
 
 	admin.Get("/settings", getSettings(d))
 	admin.Patch("/settings", patchSettings(d))
@@ -52,6 +54,10 @@ func Register(root, user, admin fiber.Router, d *core.Deps) {
 	admin.Put("/users/:id/password", resetPassword(d))
 
 	registerOAuth(root, user, admin, d, svc)
+}
+
+func errAlreadySetUp() error {
+	return api.Conflict("already_set_up", "This instance is already set up.")
 }
 
 func errLoginDisabled() error {
@@ -92,15 +98,31 @@ func (in *credentials) normalize(ctx context.Context, q *sqlc.Queries) error {
 
 func setup(d *core.Deps) fiber.Handler {
 	return func(c fiber.Ctx) error {
-		var in credentials
+		var in struct {
+			credentials
+			SetupToken string `json:"setup_token"`
+		}
 		if err := api.Body(c, &in); err != nil {
 			return err
+		}
+		if want := d.Cfg.SetupToken; want != "" && subtle.ConstantTimeCompare([]byte(in.SetupToken), []byte(want)) != 1 {
+			return api.NewError(http.StatusForbidden, "invalid_setup_token", "The setup code is wrong.")
 		}
 		if err := in.normalize(c.Context(), d.Q()); err != nil {
 			return err
 		}
+		// Checked again under the lock below; this only spares a set-up instance the hashing.
+		if count, err := d.Q().CountUsers(c.Context()); err != nil {
+			return err
+		} else if count > 0 {
+			return errAlreadySetUp()
+		}
+		hash, err := core.HashPassword(c.Context(), in.Password)
+		if err != nil {
+			return err
+		}
 		var user sqlc.User
-		err := store.Tx(c.Context(), d.Pool, func(q *sqlc.Queries) error {
+		err = store.Tx(c.Context(), d.Pool, func(q *sqlc.Queries) error {
 			if err := q.SetupLock(c.Context()); err != nil {
 				return err
 			}
@@ -109,14 +131,14 @@ func setup(d *core.Deps) fiber.Handler {
 				return err
 			}
 			if count > 0 {
-				return api.Conflict("already_set_up", "This instance is already set up.")
+				return errAlreadySetUp()
 			}
 			now := d.Now()
 			user, err = CreateUser(c.Context(), q, now, NewUser{DisplayName: in.DisplayName, Timezone: in.Timezone, Role: "admin", Locale: in.Locale})
 			if err != nil {
 				return err
 			}
-			if err := AddPassword(c.Context(), q, now, user.ID, in.Username, in.Password); err != nil {
+			if err := AddPassword(c.Context(), q, now, user.ID, in.Username, hash); err != nil {
 				return err
 			}
 			return auth.StartSession(c, d, q, user.ID)
@@ -159,6 +181,20 @@ func login(d *core.Deps) fiber.Handler {
 func logout(d *core.Deps) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		if err := auth.EndSession(c, d); err != nil {
+			return err
+		}
+		return c.SendStatus(http.StatusNoContent)
+	}
+}
+
+func endOtherSessions(d *core.Deps) fiber.Handler {
+	return func(c fiber.Ctx) error {
+		p, _ := auth.From(c)
+		q := d.Q()
+		if err := q.DeleteOtherSessions(c.Context(), sqlc.DeleteOtherSessionsParams{UserID: p.UserID, KeepID: p.CredentialID}); err != nil {
+			return err
+		}
+		if err := events.NotifyUser(c.Context(), q, events.SignalUser, p.UserID); err != nil {
 			return err
 		}
 		return c.SendStatus(http.StatusNoContent)
@@ -388,37 +424,60 @@ func setPassword(d *core.Deps) fiber.Handler {
 			return err
 		}
 		userID := auth.Target(c)
-		err := store.UserTx(c.Context(), d.Pool, userID, func(q *sqlc.Queries) error {
+		current, err := d.Q().GetPasswordIdentity(c.Context(), userID)
+		hasPassword := err == nil
+		if err != nil && !store.IsNotFound(err) {
+			return err
+		}
+		fields := map[string]string{}
+		checkPassword(fields, "new_password", in.NewPassword)
+		username := NormalizeUsername(in.Username)
+		if !hasPassword {
+			checkUsername(fields, username)
+		}
+		if len(fields) > 0 {
+			return api.Validation(fields)
+		}
+		if hasPassword {
+			ok, err := core.VerifyPassword(c.Context(), *current.PasswordHash, in.CurrentPassword)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return api.NewError(http.StatusForbidden, "invalid_credentials", "The current password is wrong.")
+			}
+		} else {
+			provider, err := d.Q().GetLoginProvider(c.Context(), PasswordProvider)
+			if err != nil {
+				return err
+			}
+			if !provider.LinkEnabled {
+				return api.NewError(http.StatusForbidden, "link_disabled", "Adding a password is turned off on this instance.")
+			}
+		}
+		// Hashing waits for a free slot, which must not hold a connection and the user's lock.
+		hash, err := core.HashPassword(c.Context(), in.NewPassword)
+		if err != nil {
+			return err
+		}
+		err = store.UserTx(c.Context(), d.Pool, userID, func(q *sqlc.Queries) error {
 			identity, err := q.GetPasswordIdentity(c.Context(), userID)
-			hasPassword := err == nil
 			if err != nil && !store.IsNotFound(err) {
 				return err
 			}
-			fields := map[string]string{}
-			checkPassword(fields, "new_password", in.NewPassword)
-			username := NormalizeUsername(in.Username)
-			if !hasPassword {
-				checkUsername(fields, username)
+			if (err == nil) != hasPassword || (hasPassword && *identity.PasswordHash != *current.PasswordHash) {
+				return api.Conflict("password_changed", "The password was changed meanwhile. Try again.")
 			}
-			if len(fields) > 0 {
-				return api.Validation(fields)
-			}
+			p, _ := auth.From(c)
 			if !hasPassword {
-				provider, err := q.GetLoginProvider(c.Context(), PasswordProvider)
-				if err != nil {
+				// A password is a new way in; whoever sets it expects to be the only one logged in.
+				if err := AddPassword(c.Context(), q, d.Now(), userID, username, hash); err != nil {
 					return err
 				}
-				if !provider.LinkEnabled {
-					return api.NewError(http.StatusForbidden, "link_disabled", "Adding a password is turned off on this instance.")
+				if err := q.DeleteOtherSessions(c.Context(), sqlc.DeleteOtherSessionsParams{UserID: userID, KeepID: p.CredentialID}); err != nil {
+					return err
 				}
-				return AddPassword(c.Context(), q, d.Now(), userID, username, in.NewPassword)
-			}
-			if !core.VerifyPassword(*identity.PasswordHash, in.CurrentPassword) {
-				return api.NewError(http.StatusForbidden, "invalid_credentials", "The current password is wrong.")
-			}
-			hash, err := core.HashPassword(in.NewPassword)
-			if err != nil {
-				return err
+				return events.NotifyUser(c.Context(), q, events.SignalUser, userID)
 			}
 			if err := q.UpdatePasswordHash(c.Context(), sqlc.UpdatePasswordHashParams{ID: identity.ID, PasswordHash: &hash}); err != nil {
 				return err
@@ -426,7 +485,6 @@ func setPassword(d *core.Deps) fiber.Handler {
 			// Whoever changes a password after a scare expects everything else to be
 			// logged out. That includes personal tokens: someone with a stolen session
 			// could have made one to keep their access.
-			p, _ := auth.From(c)
 			if err := delivery.CancelForUserTokens(c.Context(), q, d.Now(), userID); err != nil {
 				return err
 			}

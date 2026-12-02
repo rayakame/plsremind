@@ -150,6 +150,15 @@ def test_a_link_is_left_as_it_is_so_that_it_still_leads_there() -> None:
     assert common.plain("<https://x.example/a>", 100) == r"\<https://x.example/a\>"
 
 
+def test_a_link_cannot_carry_a_masked_link_of_its_own() -> None:
+    spoof = "https:///[Click\u2800here](https://evil.example)"
+    assert common.plain(spoof, 100) == "https:///\\[Click\u2800here\\](https://evil.example)"
+    backslashed = "https://trusted.example/\\[https://trusted.example/\\](https://evil.example)"
+    shown = common.plain(backslashed, 200)
+    assert "\\\\\\[" in shown
+    assert "\\\\\\]" in shown
+
+
 def test_a_shortened_text_counts_as_discord_may_count() -> None:
     wide = common.plain(things.WIDE * 200, 300)
     assert texts.units(wide) <= 300

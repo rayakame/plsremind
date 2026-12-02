@@ -67,7 +67,10 @@ func remindAt(now time.Time, at, in string) (time.Time, error) {
 		if err != nil {
 			return time.Time{}, api.Field("in", `Must be a duration such as "2h" or "1d12h".`)
 		}
-		return now.Add(offset), nil
+		if when := now.Add(offset); inRange(when) {
+			return when, nil
+		}
+		return time.Time{}, api.Field("in", rangeMessage)
 	}
 	when, err := time.Parse(time.RFC3339, at)
 	if err != nil {
@@ -75,6 +78,9 @@ func remindAt(now time.Time, at, in string) (time.Time, error) {
 	}
 	if !when.After(now) {
 		return time.Time{}, api.Field("at", "Must be in the future.")
+	}
+	if !inRange(when) {
+		return time.Time{}, api.Field("at", rangeMessage)
 	}
 	return when, nil
 }

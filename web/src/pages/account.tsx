@@ -222,10 +222,17 @@ export function RegisterPage(props: { info: Info; rest: RestClient }) {
 
 export function SetupPage(props: { info: Info; rest: RestClient }) {
   const t = useT();
+  const coded = props.info.setupTokenRequired;
+  const [setupToken, setSetupToken] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const { error, busy, submit } = useSubmit(() =>
-    props.rest.setup({ username, password, ...browserAccount() }),
+    props.rest.setup({
+      username,
+      password,
+      ...(coded ? { setupToken } : {}),
+      ...browserAccount(),
+    }),
   );
 
   return (
@@ -235,6 +242,17 @@ export function SetupPage(props: { info: Info; rest: RestClient }) {
       error={error}
     >
       <form className="stack" onSubmit={(event) => void submit(event)}>
+        {coded && (
+          <Field label={t("account.setupToken")}>
+            <Input
+              value={setupToken}
+              onChange={(event) => setSetupToken(event.target.value)}
+              autoComplete="off"
+              required
+              autoFocus
+            />
+          </Field>
+        )}
         <Field label={t("account.username")}>
           <Input
             value={username}
@@ -242,7 +260,7 @@ export function SetupPage(props: { info: Info; rest: RestClient }) {
             autoComplete="username"
             autoCapitalize="none"
             required
-            autoFocus
+            autoFocus={!coded}
           />
         </Field>
         <Field label={t("account.password")}>

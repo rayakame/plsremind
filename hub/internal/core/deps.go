@@ -64,8 +64,11 @@ type GatewayConfig struct {
 	// SessionTTL is how long a session can be resumed after its connection dropped.
 	SessionTTL   time.Duration
 	WriteTimeout time.Duration
-	// BufferSize is how many events a session keeps for resuming.
-	BufferSize int
+	// BufferSize is how many events a session keeps for resuming, SessionBufferBytes
+	// how many bytes of them, and BufferBudget how many bytes all sessions keep together.
+	BufferSize         int
+	SessionBufferBytes int
+	BufferBudget       int
 	// MaxSessions limits the connected sessions of one credential, MaxUserSessions
 	// those of one user across all of their tokens and logins.
 	MaxSessions       int
@@ -93,6 +96,12 @@ func (g GatewayConfig) WithDefaults() GatewayConfig {
 	}
 	if g.BufferSize == 0 {
 		g.BufferSize = 5000
+	}
+	if g.SessionBufferBytes == 0 {
+		g.SessionBufferBytes = 8 << 20
+	}
+	if g.BufferBudget == 0 {
+		g.BufferBudget = 256 << 20
 	}
 	if g.MaxSessions == 0 {
 		g.MaxSessions = 10

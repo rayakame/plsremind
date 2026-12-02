@@ -235,10 +235,16 @@ export class RestClient {
     const loginMethods = (info.loginMethods as readonly Partial<LoginMethod>[] | undefined)?.map(
       (method) => ({ ...method, login: method.login ?? true, link: method.link ?? false }),
     );
-    return loginMethods ? { ...info, loginMethods: loginMethods as LoginMethod[] } : info;
+    // Hubs from before setup codes never ask for one.
+    const known = { ...info, setupTokenRequired: info.setupTokenRequired ?? false };
+    return loginMethods ? { ...known, loginMethods: loginMethods as LoginMethod[] } : known;
   }
 
-  setup(account: NewPasswordAccount, options?: CallOptions): Promise<User> {
+  /** Creates the first admin. `setupToken` is needed when the hub's info says `setupTokenRequired`. */
+  setup(
+    account: NewPasswordAccount & { setupToken?: string },
+    options?: CallOptions,
+  ): Promise<User> {
     return this.#request("POST", "/setup", { body: account, options });
   }
 
@@ -297,6 +303,11 @@ export class RestClient {
     options?: WriteOptions,
   ): Promise<void> {
     return this.#request("PUT", "/password", { user: true, body, options });
+  }
+
+  /** Logs out every other session of the caller's account. Needs a session; personal tokens stay. */
+  endOtherSessions(options?: CallOptions): Promise<void> {
+    return this.#request("DELETE", "/sessions", { user: true, options });
   }
 
   getSettings(options?: CallOptions): Promise<Settings> {

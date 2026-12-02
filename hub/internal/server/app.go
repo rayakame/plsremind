@@ -30,6 +30,13 @@ func rejectNUL(c fiber.Ctx) error {
 	return c.Next()
 }
 
+// apiHeaders keeps a browser from rendering an API answer, such as an avatar, as a page.
+func apiHeaders(c fiber.Ctx) error {
+	c.Set(fiber.HeaderXContentTypeOptions, "nosniff")
+	c.Set(fiber.HeaderContentSecurityPolicy, "default-src 'none'; frame-ancestors 'none'; sandbox")
+	return c.Next()
+}
+
 const bodyLimit = 1 << 20
 
 // Server is the HTTP application together with the gateway it serves.
@@ -89,11 +96,11 @@ func New(d *core.Deps) *Server {
 	// Outside the API, so that neither a login nor the rate limit stands between a probe and the answer.
 	registerHealth(app, d.Pool)
 
-	root := app.Group("/api/v1", rejectNUL, auth.Middleware(d), api.RateLimit(d.Now, func(c fiber.Ctx) (*api.Limiter, string) {
+	root := app.Group("/api/v1", apiHeaders, rejectNUL, auth.Middleware(d), api.RateLimit(d.Now, func(c fiber.Ctx) (*api.Limiter, string) {
 		// Logging in and signing up are always counted per address. Otherwise anyone
 		// with an account could guess passwords on their own credential's larger budget.
 		if path := c.Path(); path == "/api/v1/setup" || strings.HasPrefix(path, "/api/v1/auth/") {
-			return d.RateAnon, c.IP()
+			return d.RateAnon, api.AddressKey(c.IP())
 		}
 		if p, ok := auth.From(c); ok && !auth.Failed(c) {
 			if p.Kind == auth.KindConnection {
@@ -101,7 +108,7 @@ func New(d *core.Deps) *Server {
 			}
 			return d.RateAuth, p.CredentialID.String()
 		}
-		return d.RateAnon, c.IP()
+		return d.RateAnon, api.AddressKey(c.IP())
 	}), auth.Reject(), auth.Nonce())
 	root.Get("/info", info(d))
 	user := root.Group("/users/:user", auth.ResolveUser(d))

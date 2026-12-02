@@ -1,6 +1,6 @@
 const formats = new Map<string, Intl.DateTimeFormat>();
 
-function formatOf(zone: string): Intl.DateTimeFormat {
+function strictFormatOf(zone: string): Intl.DateTimeFormat {
   let format = formats.get(zone);
   if (!format) {
     format = new Intl.DateTimeFormat("en-CA", {
@@ -16,6 +16,16 @@ function formatOf(zone: string): Intl.DateTimeFormat {
     formats.set(zone, format);
   }
   return format;
+}
+
+// The hub accepts every zone Go and PostgreSQL know, some of which, such as "Factory", the
+// browser does not; a page must not break over that.
+function formatOf(zone: string): Intl.DateTimeFormat {
+  try {
+    return strictFormatOf(zone);
+  } catch {
+    return strictFormatOf("UTC");
+  }
 }
 
 function partsIn(instant: Date, zone: string): Record<string, string> {
@@ -39,10 +49,15 @@ function dayOf(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+/** The zone itself when the browser knows it, otherwise UTC. */
+export function shownZone(zone: string): string {
+  return isZone(zone) ? zone : "UTC";
+}
+
 /** True for a zone name the browser knows. */
 export function isZone(zone: string): boolean {
   try {
-    formatOf(zone);
+    strictFormatOf(zone);
     return true;
   } catch {
     return false;

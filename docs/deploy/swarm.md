@@ -17,8 +17,9 @@ The commands in the guides, the backups for instance, take the stack to be calle
 
 ## The first account
 
-Until the first account exists, whoever reaches the hub first becomes its admin, and
-`stack.yaml` publishes the hub on every address of the node it runs on. So keep port 8080
+Until the first account exists, whoever reaches the hub first becomes its admin, unless
+`PLSREMIND_SETUP_TOKEN` holds a code only you know, and `stack.yaml` publishes the hub on every
+address of the node it runs on. So set that code, or keep port 8080
 closed to others until then, with a firewall in front of the node: one on the node itself, ufw
 for instance, does not hold back ports that Docker publishes. Create the account on that node,
 with the call in [docs/self-hosting.md](../self-hosting.md#first-steps) against
@@ -33,8 +34,9 @@ becomes one with `docker swarm init`.
 ```sh
 mkdir plsremind && cd plsremind
 curl -fsSLO https://github.com/rayakame/plsremind/releases/latest/download/stack.yaml
-curl -fsSLo .env https://github.com/rayakame/plsremind/releases/latest/download/env.example
-sed -i.bak "s|^PLSREMIND_SECRET_KEY=.*|PLSREMIND_SECRET_KEY=$(openssl rand -base64 32)|" .env && rm .env.bak
+(umask 077 && curl -fsSLo .env https://github.com/rayakame/plsremind/releases/latest/download/env.example)
+sed -i.bak -e "s|^PLSREMIND_SECRET_KEY=.*|PLSREMIND_SECRET_KEY=$(openssl rand -base64 32)|" \
+  -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env && rm .env.bak
 # Then set PLSREMIND_PUBLIC_URL, PLSREMIND_PROXY_HEADER and the bot's tokens in .env,
 # and adapt stack.yaml as below.
 set -a; . ./.env; set +a

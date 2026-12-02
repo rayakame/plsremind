@@ -31,7 +31,9 @@ _MORNING: typing.Final = datetime.time(8, 0)
 _UTC: typing.Final = zoneinfo.ZoneInfo("UTC")
 _LINK: typing.Final = re.compile(r"https://(?:(?:ptb|canary)\.)?discord\.com/channels/(?:@me|\d+)/\d+/\d+")
 _MARKDOWN: typing.Final = frozenset("\\*_~`|#[]<>")
-_URL: typing.Final = re.compile(r"https?://[^\s<>]+")
+# Brackets and backslashes end a link, or one could carry a masked link that shows other text than
+# where it leads: a backslash left in a link would cancel the escape of the bracket after it.
+_URL: typing.Final = re.compile(r"https?://[^\s<>\[\]\\]+")
 GONE: typing.Final = "reminder.gone"
 _PAST: typing.Final = "error.time_past"
 _REFUSALS: typing.Final = {"reminder_limit": "error.reminder_limit", "item_done": "reminder.item_done"}

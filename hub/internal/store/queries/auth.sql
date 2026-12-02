@@ -3,13 +3,16 @@ INSERT INTO sessions (id, user_id, token_hash, created_at, last_used_at, expires
 VALUES (@id, @user_id, @token_hash, @now, @now, @expires_at);
 
 -- name: GetSessionUser :one
+-- The cap on created_at also holds for a session whose expiry was pushed out before the cap existed.
 SELECT s.id AS session_id, s.last_used_at, u.id AS user_id, u.role, u.disabled
 FROM sessions s
 JOIN users u ON u.id = s.user_id
-WHERE s.token_hash = @token_hash AND s.expires_at > @now;
+WHERE s.token_hash = @token_hash AND s.expires_at > @now AND s.created_at > @logged_in_after;
 
 -- name: TouchSession :exec
-UPDATE sessions SET last_used_at = @now, expires_at = @expires_at WHERE id = @id;
+-- However often it is used, a session ends 90 days after the login that made it.
+UPDATE sessions SET last_used_at = @now, expires_at = LEAST(@expires_at::timestamptz, created_at + interval '90 days')
+WHERE id = @id;
 
 -- name: DeleteSessionByHash :exec
 DELETE FROM sessions WHERE token_hash = @token_hash;

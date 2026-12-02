@@ -8,12 +8,14 @@ and stored in the database.
 
 | Variable | Required | Meaning |
 |---|---|---|
-| `PLSREMIND_DATABASE_URL` | yes | PostgreSQL connection string. Set by the deploy files. |
+| `PLSREMIND_DATABASE_URL` | yes | PostgreSQL connection string. Set by the deploy files. The hub keeps up to 20 connections open; `pool_max_conns` in the string changes that. |
 | `PLSREMIND_PUBLIC_URL` | yes | The address users reach the hub at, without a trailing slash. Login redirects and the browser security check depend on it being exact. |
 | `PLSREMIND_SECRET_KEY` | yes | 32 random bytes, base64 encoded. The sign-in providers' secrets and the linked accounts' tokens are encrypted with it; keep it with your backups. |
 | `PLSREMIND_LISTEN_ADDR` | no | Defaults to `:8080`. |
+| `PLSREMIND_SETUP_TOKEN` | no | A code that creating the first account requires, for an instance others can reach before you set it up. Without it, whoever comes first becomes the admin. Has no effect once an account exists. |
 | `PLSREMIND_METRICS_ADDR` | no | Where the hub serves `/metrics`, for example `:9090`. Off when empty. The deploy files set it inside their network only. See [monitoring](monitoring.md). |
 | `PLSREMIND_PROXY_HEADER` | behind a proxy | The header that carries the client's address: `X-Forwarded-For` behind most reverse proxies, `CF-Connecting-IP` behind a Cloudflare Tunnel. Without it every visitor appears to come from the proxy and they all share one rate limit, so logging in fails for everyone once a few people try at the same time. The header is only believed from loopback and private addresses, so set it only when nobody can reach the hub past the proxy; see [reverse proxies and tunnels](proxies.md). |
+| `PLSREMIND_MAX_OPEN_ITEMS` | no | How many open todos one user may have; done ones do not count. Defaults to `5000`, `0` means no limit. A user at the limit gets `409` with the code `item_limit` when adding or reopening a todo. |
 
 The hub also reads PostgreSQL's own variables, such as `PGPASSWORD`. The deploy files pass the
 database's password that way, so that it may contain any character. In `.env`, put a value
@@ -42,7 +44,9 @@ Portainer's environment variables.
 | `PLSREMIND_SECRET_KEY` | Required. Handed to the hub. |
 | `PLSREMIND_PUBLIC_URL` | Handed to the hub and the bot. Defaults to `http://localhost:8080`. |
 | `PLSREMIND_PROXY_HEADER` | Handed to the hub. |
-| `POSTGRES_PASSWORD` | The database's password, for PostgreSQL and the hub. Set it before the first start: the database keeps the password it was created with. |
+| `PLSREMIND_MAX_OPEN_ITEMS` | Handed to the hub. |
+| `POSTGRES_PASSWORD` | Required. The database's password, for PostgreSQL and the hub. Set it before the first start: the database keeps the password it was created with. Before 0.2 it defaulted to `plsremind`; an instance that never set it sets exactly that. |
+| `PLSREMIND_SETUP_TOKEN` | Handed to the hub. |
 | `DISCORD_TOKEN`, `PLSREMIND_DISCORD_TOKEN` | Handed to the bot. |
 | `COMPOSE_PROFILES` | Compose only: `discord` runs the bot. |
 

@@ -41,9 +41,14 @@ info:
 
     Every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
     `X-RateLimit-Reset` (Unix seconds). Authenticated callers are counted per token or
-    session, everyone else per IP address. Logging in and registering always count per IP
-    address. When the limit is used up the API answers
-    `429` with the code `rate_limited` and a `Retry-After` header in seconds.
+    session, everyone else per IP address, and an IPv6 address together with the rest of
+    its /64. Logging in and registering always count per IP address. When the limit is used
+    up the API answers `429` with the code `rate_limited` and a `Retry-After` header in
+    seconds.
+
+    Checking and setting passwords takes the hub a lot of memory, so it does only a few at
+    once. When too many arrive together, the requests that need one answer `503` with the
+    code `busy`; try again a moment later.
   license:
     name: MIT
     identifier: MIT
@@ -140,14 +145,22 @@ paths:
       tags: [Instance]
       operationId: setup
       summary: Create the first admin
-      description: Only works while the instance has no users. The created user is an admin and is logged in.
+      description: |
+        Only works while the instance has no users. The created user is an admin and is logged in.
+        An instance whose operator set a setup code (`setup_token_required` in `/info`) wants it in
+        `setup_token`, otherwise it answers `403` with the code `invalid_setup_token`.
       security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/NewPasswordAccount"
+              allOf:
+                - $ref: "#/components/schemas/NewPasswordAccount"
+                - type: object
+                  properties:
+                    setup_token:
+                      type: string
       responses:
         "201":
           description: The admin account. A session cookie is set.
@@ -327,7 +340,7 @@ paths:
         logs in through a provider sends `username` instead to get a password login.
 
         Changing the password logs out every other session and revokes all personal tokens
-        of the account.
+        of the account. Setting the first password logs out every other session.
       security:
         - session: []
       requestBody:
@@ -347,6 +360,22 @@ paths:
       responses:
         "204":
           description: The password is set.
+        default:
+          $ref: "#/components/responses/Error"
+  /users/{user}/sessions:
+    parameters:
+      - $ref: "#/components/parameters/User"
+      - $ref: "#/components/parameters/Nonce"
+    delete:
+      tags: [Account]
+      operationId: endOtherSessions
+      summary: Log out everywhere else
+      description: Session only. Ends every session of the account except the one calling. Personal tokens stay.
+      security:
+        - session: []
+      responses:
+        "204":
+          description: Only this session is left.
         default:
           $ref: "#/components/responses/Error"
   /admin/settings:
@@ -871,7 +900,10 @@ paths:
       tags: [Items]
       operationId: createItem
       summary: Create an item
-      description: Only `title` is required. Without `list_id` the item goes to the inbox.
+      description: |
+        Only `title` is required. Without `list_id` the item goes to the inbox. A user who
+        already has as many open items as the hub allows (5000 unless its operator changed
+        it) gets `409` with the code `item_limit`.
       requestBody:
         required: true
         content:
@@ -915,6 +947,8 @@ paths:
       description: |
         Only the fields you send change. Send `status` to complete or reopen the item and
         `list_id` to move it. `null` for `due_at` or `due_date` removes the due time.
+        Reopening fails with `409` and the code `item_limit` while the user is at the limit
+        of open items.
       requestBody:
         required: true
         content:
@@ -1774,7 +1808,9 @@ components:
       type: apiKey
       in: cookie
       name: plsr_session
-      description: Dashboard session, set by logging in.
+      description: |
+        Dashboard session, set by logging in. It lasts 30 days from its last use, and 90 days
+        after the login at most.
     bearer:
       type: http
       scheme: bearer
@@ -1855,7 +1891,7 @@ components:
                 type: string
     Info:
       type: object
-      required: [name, version, setup_required, registration, login_methods, gateway_url]
+      required: [name, version, setup_required, setup_token_required, registration, login_methods, gateway_url]
       properties:
         name:
           type: string
@@ -1867,6 +1903,9 @@ components:
         setup_required:
           type: boolean
           description: True until the first admin was created through `/setup`.
+        setup_token_required:
+          type: boolean
+          description: True while `/setup` still has to be called and wants the operator's setup code.
         registration:
           type: string
           enum: [open, invite]
@@ -2183,10 +2222,10 @@ components:
           type: string
         due_at:
           type: [string, "null"]
-          description: An exact due time. Cannot be combined with `due_date`.
+          description: An exact due time between 1970 and 9000. Cannot be combined with `due_date`.
         due_date:
           type: [string, "null"]
-          description: An all-day deadline, as `YYYY-MM-DD`.
+          description: An all-day deadline between 1970 and 9000, as `YYYY-MM-DD`.
         subitems:
           type: array
           description: Titles of subitems to create with the item. Ignored when updating.

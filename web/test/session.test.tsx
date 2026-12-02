@@ -15,6 +15,31 @@ test("a fresh instance asks for its first account", async () => {
   expect(screen.getByRole("heading", { name: "Set up plsremind" })).toBeTruthy();
 });
 
+test("an instance that has a setup code asks for it with the first account", async () => {
+  const app = await renderApp({
+    user: null,
+    info: { setup_required: true, setup_token_required: true },
+  });
+  app.route("POST", "/setup", { status: 403, body: { error: { code: "invalid_setup_token" } } });
+  fireEvent.change(screen.getByLabelText("Setup code"), { target: { value: "s3cret" } });
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "root" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "a long password" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+  await waitFor(() => expect(app.sent("POST", "/setup")).toHaveLength(1));
+  expect(app.sent("POST", "/setup")[0]!.body).toMatchObject({
+    setup_token: "s3cret",
+    username: "root",
+  });
+  expect(
+    await screen.findByText("The setup code is wrong. It is in PLSREMIND_SETUP_TOKEN."),
+  ).toBeTruthy();
+});
+
+test("an instance without a setup code does not ask for one", async () => {
+  await renderApp({ user: null, info: { setup_required: true } });
+  expect(screen.queryByLabelText("Setup code")).toBeNull();
+});
+
 test("the sidebar shows the lists with their open items", async () => {
   await renderApp();
   const nav = screen.getByRole("navigation");

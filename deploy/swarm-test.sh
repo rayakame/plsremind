@@ -13,6 +13,8 @@ base="http://localhost:${port}/api/v1"
 export PLSREMIND_PUBLIC_URL="http://localhost:${port}"
 PLSREMIND_SECRET_KEY="$(openssl rand -base64 32)"
 export PLSREMIND_SECRET_KEY
+POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+export POSTGRES_PASSWORD
 PLSREMIND_GRAFANA_PASSWORD="$(openssl rand -hex 16)"
 export PLSREMIND_GRAFANA_PASSWORD
 
@@ -82,10 +84,12 @@ wait_ready() {
 }
 
 docker stack config -c stack.yaml >/dev/null || fail "stack.yaml is no valid stack file"
-if env -u PLSREMIND_SECRET_KEY docker stack config -c stack.yaml >/dev/null 2>&1; then
-  fail "stack.yaml starts without PLSREMIND_SECRET_KEY"
-fi
-echo "ok  stack.yaml is a valid stack file that requires the secret key"
+for required in PLSREMIND_SECRET_KEY POSTGRES_PASSWORD; do
+  if env -u "$required" docker stack config -c stack.yaml >/dev/null 2>&1; then
+    fail "stack.yaml starts without $required"
+  fi
+done
+echo "ok  stack.yaml is a valid stack file that requires the secret key and the database password"
 
 if [ "$(docker info --format '{{.Swarm.LocalNodeState}}')" != active ]; then
   docker swarm init >/dev/null 2>&1 || docker swarm init --advertise-addr 127.0.0.1 >/dev/null

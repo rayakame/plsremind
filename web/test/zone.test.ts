@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { formatInstant, formatTime } from "../src/time/format.js";
 import {
   addDays,
   dayIn,
@@ -68,4 +69,14 @@ test("a skipped time moves forward in zones west of Greenwich too, and a skipped
   expect(instantAt("2026-11-01", "12:00", "America/New_York").toISOString()).toBe(
     "2026-11-01T17:00:00.000Z",
   );
+});
+
+test("a zone the hub accepts but the browser does not know reads as UTC instead of failing", () => {
+  const instant = new Date("2026-11-15T23:30:00Z");
+  for (const zone of ["Factory", "posixrules"]) {
+    expect(dayIn(instant, zone)).toBe("2026-11-15");
+    expect(timeIn(instant, zone)).toBe("23:30");
+    expect(formatTime(instant, zone)).toBe(formatTime(instant, "UTC"));
+    expect(formatInstant(instant, zone)).toBe(formatInstant(instant, "UTC"));
+  }
 });

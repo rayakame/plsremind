@@ -80,6 +80,12 @@ func oauthStart(d *core.Deps, svc *OAuth) fiber.Handler {
 			if !row.LinkEnabled {
 				return c.Redirect().Status(http.StatusFound).To(linkedPage(d, row.Key, "error", "link_disabled"))
 			}
+			// The session cookie comes along when another site sends the browser here.
+			// Linking then waits for a click on the dashboard's own page.
+			switch c.Get("Sec-Fetch-Site") {
+			case "cross-site", "same-site":
+				return c.Redirect().Status(http.StatusFound).To(d.Cfg.PublicURL + "/link/" + url.PathEscape(row.Key))
+			}
 			userID = &p.UserID
 		} else if !row.LoginEnabled {
 			return oauthFail(c, d, "login_disabled")

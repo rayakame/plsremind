@@ -133,3 +133,31 @@ test("the accounts are fetched once, and unlinking refreshes what the apps know"
     expect(app.sent("GET", "/users/@me/connections").length).toBeGreaterThan(before),
   );
 });
+
+test("every other session is logged out from here, and this one stays", async () => {
+  const app = await security();
+  app.route("DELETE", "/users/@me/sessions", { status: 204 });
+  await userEvent.click(screen.getByRole("button", { name: "Log out everywhere else" }));
+  await waitFor(() => expect(app.sent("DELETE", "/users/@me/sessions")).toHaveLength(1));
+  expect(await screen.findByText("Every other session is logged out.")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "Sign-in and security" })).toBeTruthy();
+});
+
+test("logging out everywhere else is sent once while it is under way", async () => {
+  const app = await security();
+  let answer: () => void = () => {};
+  app.route(
+    "DELETE",
+    "/users/@me/sessions",
+    () => new Promise((resolve) => (answer = () => resolve({ status: 204 }))),
+  );
+  const button = screen.getByRole("button", {
+    name: "Log out everywhere else",
+  }) as HTMLButtonElement;
+  await userEvent.click(button);
+  await waitFor(() => expect(button.disabled).toBe(true));
+  await userEvent.click(button);
+  expect(app.sent("DELETE", "/users/@me/sessions")).toHaveLength(1);
+  answer();
+  await waitFor(() => expect(button.disabled).toBe(false));
+});

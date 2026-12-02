@@ -45,6 +45,18 @@ func AdmitNewUser(ctx context.Context, q *sqlc.Queries, now time.Time, inviteCod
 	}, nil
 }
 
+func mayRegister(ctx context.Context, q *sqlc.Queries, now time.Time, inviteCode string) error {
+	provider, err := q.GetLoginProvider(ctx, PasswordProvider)
+	if err != nil {
+		return err
+	}
+	if !provider.LoginEnabled {
+		return errLoginDisabled()
+	}
+	_, err = AdmitNewUser(ctx, q, now, inviteCode)
+	return err
+}
+
 func register(d *core.Deps) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		var in struct {
@@ -57,8 +69,16 @@ func register(d *core.Deps) fiber.Handler {
 		if err := in.normalize(c.Context(), d.Q()); err != nil {
 			return err
 		}
+		// Checked again in the transaction below; this only spares a refused request the hashing.
+		if err := mayRegister(c.Context(), d.Q(), d.Now(), in.InviteCode); err != nil {
+			return err
+		}
+		hash, err := core.HashPassword(c.Context(), in.Password)
+		if err != nil {
+			return err
+		}
 		var user sqlc.User
-		err := store.Tx(c.Context(), d.Pool, func(q *sqlc.Queries) error {
+		err = store.Tx(c.Context(), d.Pool, func(q *sqlc.Queries) error {
 			provider, err := q.GetLoginProvider(c.Context(), PasswordProvider)
 			if err != nil {
 				return err
@@ -75,7 +95,7 @@ func register(d *core.Deps) fiber.Handler {
 			if err != nil {
 				return err
 			}
-			if err := AddPassword(c.Context(), q, now, user.ID, in.Username, in.Password); err != nil {
+			if err := AddPassword(c.Context(), q, now, user.ID, in.Username, hash); err != nil {
 				return err
 			}
 			if err := redeem(user.ID); err != nil {
