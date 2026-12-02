@@ -1,5 +1,3 @@
-# plsremind
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="brand/export/wordmark-dark.svg">
   <img alt="plsremind" src="brand/export/wordmark.svg" width="320">
