@@ -179,6 +179,28 @@ async def test_resume_after_a_drop(hub: fakes.FakeHub, make: Make) -> None:
     assert seen.sleeps == [1.0]
 
 
+async def test_a_frame_too_large_to_hold_drops_the_connection(
+    hub: fakes.FakeHub, make: Make, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(gateway_module, "MAX_FRAME", 4096)
+    gateway, seen = make()
+    connection = await logged_in(hub, gateway)
+    await connection.dispatch("item.created", {"note": "n" * 8000})
+    again = await hub.gateway.connection()
+    await again.hello()
+    assert (await again.receive())["op"] == RESUME
+    assert seen.names() == ["READY"]
+
+
+async def test_the_largest_sync_part_the_hub_sends_is_taken(hub: fakes.FakeHub, make: Make) -> None:
+    gateway, seen = make()
+    connection = await logged_in(hub, gateway)
+    # 500 items with every text at its limit and escaped to six bytes a character come to about 65 MiB.
+    await connection.dispatch("item.created", {"note": "\u2028" * (12 << 20)})
+    await until(lambda: len(seen.dispatches) == 2, timeout=30)
+    assert seen.disconnects == []
+
+
 async def test_reconnect_request_is_followed_at_once(hub: fakes.FakeHub, make: Make) -> None:
     gateway, seen = make()
     connection = await logged_in(hub, gateway)

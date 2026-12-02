@@ -4,6 +4,7 @@ export interface Call {
   headers: Record<string, string>;
   body: unknown;
   credentials: RequestCredentials | undefined;
+  redirect: RequestRedirect | undefined;
 }
 
 export interface Answer {
@@ -11,6 +12,8 @@ export interface Answer {
   body?: unknown;
   headers?: Record<string, string>;
   text?: string;
+  /** Never answers; the call ends only when its signal aborts. */
+  hang?: boolean;
 }
 
 /** A fetch that records what it is asked and answers from a list, repeating the last answer. */
@@ -26,11 +29,17 @@ export function fakeFetch(answers: (Answer | Error)[]) {
       headers,
       body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
       credentials: init.credentials,
+      redirect: init.redirect,
     });
     init.signal?.throwIfAborted();
     const answer = answers[Math.min(next++, answers.length - 1)];
     if (answer === undefined) throw new Error("no answer prepared");
     if (answer instanceof Error) throw answer;
+    if (answer.hang) {
+      return new Promise<Response>((_, reject) => {
+        init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+    }
     const text = answer.text ?? (answer.body === undefined ? null : JSON.stringify(answer.body));
     return new Response(answer.status === 204 ? null : text, {
       status: answer.status,

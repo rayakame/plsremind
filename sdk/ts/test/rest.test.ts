@@ -386,3 +386,50 @@ test("a picture whose answer breaks off is a network error", async () => {
   });
   await expect(rest.getIdentityAvatar("i1")).rejects.toBeInstanceOf(NetworkError);
 });
+
+test("a redirect is refused rather than followed with the token and the body", async () => {
+  const { fetch, calls } = fakeFetch([{ status: 201, body: wireItem() }]);
+  const rest = new RestClient({ url: "https://hub.test", token: "plsr_pat_x", fetch });
+  await rest.createItem({ title: "x" });
+  expect(calls[0]!.redirect).toBe("error");
+});
+
+test("a call the hub never answers ends after the timeout", async () => {
+  const { fetch } = fakeFetch([{ status: 200, hang: true }]);
+  const rest = new RestClient({ url: "https://hub.test", token: "plsr_pat_x", fetch, timeout: 20 });
+  await expect(rest.getInfo()).rejects.toBeInstanceOf(NetworkError);
+});
+
+test("the caller's own signal still ends a call as an abort", async () => {
+  const { fetch } = fakeFetch([{ status: 200, hang: true }]);
+  const rest = new RestClient({ url: "https://hub.test", token: "plsr_pat_x", fetch });
+  const stop = new AbortController();
+  const call = rest.getInfo({ signal: stop.signal });
+  stop.abort(new Error("stopped"));
+  await expect(call).rejects.toThrow("stopped");
+});
+
+test("pages stop with an error when the hub hands out the same cursor again", async () => {
+  const rest = new RestClient({
+    url: "https://hub.test",
+    token: "plsr_pat_x",
+    fetch: fakeFetch([]).fetch,
+  });
+  const seen: number[] = [];
+  const walk = async () => {
+    for await (const page of rest.pages(async () => ({ data: [1], nextCursor: "same" }))) {
+      seen.push(...page.data);
+    }
+  };
+  await expect(walk()).rejects.toBeInstanceOf(NetworkError);
+  expect(seen).toEqual([1, 1]);
+});
+
+test("the timeout also ends a wait for a retry", async () => {
+  const { fetch, calls } = fakeFetch([{ status: 429, headers: { "retry-after": "29" } }]);
+  const rest = new RestClient({ url: "https://hub.test", token: "plsr_pat_x", fetch, timeout: 30 });
+  const started = Date.now();
+  await expect(rest.getInfo()).rejects.toBeInstanceOf(NetworkError);
+  expect(Date.now() - started).toBeLessThan(5_000);
+  expect(calls).toHaveLength(1);
+});

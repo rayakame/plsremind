@@ -33,6 +33,7 @@ class Reply:
     body: bytes | None = None
     headers: dict[str, str] = dataclasses.field(default_factory=dict[str, str])
     delay: float = 0.0
+    endless: bool = False
 
 
 def error(status: int, code: str, message: str = "no", fields: dict[str, str] | None = None) -> Reply:
@@ -191,6 +192,11 @@ class FakeHub:
             reply = queue[0]
         if reply.delay:
             await asyncio.sleep(reply.delay)
+        if reply.endless:
+            response = aiohttp.web.StreamResponse(status=reply.status, headers=reply.headers)
+            await response.prepare(request)
+            await response.write(b"x")
+            await asyncio.Event().wait()
         if reply.body is not None:
             return aiohttp.web.Response(status=reply.status, body=reply.body, headers=reply.headers)
         if reply.json is None:

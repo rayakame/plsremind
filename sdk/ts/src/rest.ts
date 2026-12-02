@@ -48,6 +48,8 @@ export interface RestOptions {
   auth?: "session";
   /** false turns off waiting out a 429. */
   retry?: boolean;
+  /** How long a call may take, in milliseconds, unless it brings its own signal. Defaults to 30 seconds. */
+  timeout?: number;
   fetch?: typeof fetch;
 }
 
@@ -123,6 +125,7 @@ export class RestClient {
   readonly #token: string | undefined;
   readonly #session: boolean;
   readonly #retry: boolean;
+  readonly #timeout: number;
   readonly #fetch: typeof fetch;
 
   constructor(options: RestOptions = {}) {
@@ -136,6 +139,7 @@ export class RestClient {
     this.#token = options.token;
     this.#session = options.auth === "session";
     this.#retry = options.retry !== false;
+    this.#timeout = options.timeout ?? 30_000;
     this.#fetch = options.fetch ?? ((input, init) => fetch(input, init));
   }
 
@@ -168,14 +172,15 @@ export class RestClient {
     const headers: Record<string, string> = { accept: request.raw ? "*/*" : "application/json" };
     if (this.#token !== undefined) headers.authorization = `Bearer ${this.#token}`;
     if (typeof options?.nonce === "string") headers["x-request-nonce"] = options.nonce;
-    const init: RequestInit = { method, headers };
+    // A redirect would carry the token and the body, passwords included, somewhere else.
+    const init: RequestInit = { method, headers, redirect: "error" };
     if (request.body !== undefined) {
       headers["content-type"] = "application/json";
       init.body = JSON.stringify(toWire(request.body));
     }
     if (this.#session) init.credentials = "include";
     const signal = options?.signal instanceof AbortSignal ? options.signal : undefined;
-    if (signal) init.signal = signal;
+    init.signal = signal ?? AbortSignal.timeout(this.#timeout);
 
     for (let attempt = 0; ; attempt++) {
       let response: Response;
@@ -190,7 +195,12 @@ export class RestClient {
         const wait = asked === null || asked.trim() === "" ? Number.NaN : Number(asked) * 1000;
         if (wait >= 0 && wait < longestWait) {
           await response.body?.cancel().catch(() => {});
-          await pause(wait, signal);
+          try {
+            await pause(wait, init.signal);
+          } catch (cause) {
+            if (signal?.aborted) throw cause;
+            throw new NetworkError(`The hub did not answer ${method} ${target} in time.`, cause);
+          }
           continue;
         }
       }
@@ -211,10 +221,15 @@ export class RestClient {
     fetchPage: (cursor: string | undefined) => Promise<Page<T>>,
   ): AsyncGenerator<Page<T>, void, undefined> {
     let cursor: string | undefined;
+    const seen = new Set<string>();
     do {
       const page = await fetchPage(cursor);
       yield page;
       cursor = page.nextCursor ?? undefined;
+      if (cursor !== undefined && seen.has(cursor)) {
+        throw new NetworkError("The hub handed out the same page cursor twice.");
+      }
+      if (cursor !== undefined) seen.add(cursor);
     } while (cursor !== undefined);
   }
 
