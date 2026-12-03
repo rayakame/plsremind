@@ -955,6 +955,11 @@ fieldset.card {
   min-height: calc(var(--h) - var(--s2));
 }
 
+.snav .privacy {
+  margin-top: var(--s4);
+  color: var(--muted);
+}
+
 .back {
   align-self: flex-start;
 }

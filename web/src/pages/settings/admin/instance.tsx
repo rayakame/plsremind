@@ -15,12 +15,12 @@ function Form(props: { settings: Settings; onChange: (next: Settings) => void })
   const session = useSessionStore();
   const { guard } = useNotices();
   // One after the other: each answer carries all settings and would undo a newer change.
-  const save = (changes: { name?: string; registration?: Registration }) => {
+  const save = (changes: { name?: string; registration?: Registration; privacyUrl?: string }) => {
     const saved = (saving.get(client) ?? Promise.resolve()).then(async () => {
       const next = await guard(client.rest.updateSettings(changes));
       if (!next) return false;
       props.onChange(next);
-      session.rename(next.name);
+      session.adopt(next);
       return true;
     });
     saving.set(client, saved);
@@ -30,10 +30,16 @@ function Form(props: { settings: Settings; onChange: (next: Settings) => void })
     required: true,
     enter: true,
   });
+  const privacy = useDraft(props.settings.privacyUrl, (next) => save({ privacyUrl: next }), {
+    enter: true,
+  });
   return (
     <Card>
       <Field label={t("admin.name")}>
         <Input {...name} />
+      </Field>
+      <Field label={t("admin.privacy")} hint={t("admin.privacyHint")}>
+        <Input {...privacy} type="url" inputMode="url" placeholder="https://" />
       </Field>
       <div className="between">
         <span>{t("admin.registration")}</span>

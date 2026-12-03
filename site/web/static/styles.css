@@ -847,3 +847,98 @@ a:hover .arrow {
   font-size: 14px;
   color: var(--accent-text);
 }
+
+/* Privacy policy */
+
+.doc {
+  max-width: calc(46rem + 2 * var(--gutter));
+  margin-left: auto;
+  margin-right: auto;
+  padding-top: clamp(56px, 8vw, 104px);
+  padding-bottom: clamp(72px, 9vw, 120px);
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.doc h1 {
+  margin: 12px 0 0;
+  color: var(--ink);
+  font-size: clamp(40px, 6vw, 72px);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.doc-kicker {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.doc-lead {
+  margin: 28px 0 0;
+  color: var(--ink);
+  font-size: 19px;
+}
+
+.doc section {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--rule);
+}
+
+.doc h2 {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.doc p,
+.doc ul,
+.doc dl {
+  margin: 12px 0 0;
+}
+
+.doc ul {
+  padding-left: 1.25em;
+}
+
+.doc li + li {
+  margin-top: 6px;
+}
+
+.doc strong,
+.doc code {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.doc code {
+  font-size: 0.86em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.doc dt {
+  margin-top: 14px;
+}
+
+.doc dd {
+  margin: 2px 0 0;
+}
+
+.doc a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.doc a:hover {
+  text-decoration-thickness: 2px;
+}

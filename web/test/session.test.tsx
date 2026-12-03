@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { renderApp, settle, wireUser } from "./support.js";
+import { Session } from "../src/hub/session.js";
+import { fakeHub, renderApp, settle, wireUser } from "./support.js";
 
 afterEach(cleanup);
 
@@ -155,4 +156,27 @@ test("after signing out nothing of the account stays on the page, even if the hu
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
   await waitFor(() => expect(screen.queryByRole("link", { name: /Inbox/ })).toBeNull());
   expect(screen.queryByText("Call Mia")).toBeNull();
+});
+
+test("settings saved while the session starts over are not undone by what it fetched before", async () => {
+  const hub = fakeHub({ info: { privacy_url: "" } });
+  const session = new Session(hub.make);
+  session.reload();
+  await settle();
+  await hub.connect();
+  expect(session.state.phase).toBe("ready");
+  session.reload();
+  await settle();
+  session.adopt({
+    name: "Home",
+    registration: "invite",
+    privacyUrl: "https://example.com/privacy",
+  });
+  await hub.connect();
+  expect(session.state.phase === "ready" && session.state.info).toMatchObject({
+    name: "Home",
+    registration: "invite",
+    privacyUrl: "https://example.com/privacy",
+  });
+  session.stop();
 });

@@ -152,3 +152,13 @@ test("a picture that does not load gives way to initials", () => {
   render(<Avatar name="Team Bot" square />);
   expect(screen.getByText("T")).toBeTruthy();
 });
+
+test("the settings link the instance's privacy policy when it has one", async () => {
+  await settings("/settings/profile", { info: { privacy_url: "https://example.com/privacy" } });
+  expect(nav().getByRole("link", { name: "Privacy policy" }).getAttribute("href")).toBe(
+    "https://example.com/privacy",
+  );
+  cleanup();
+  await settings("/settings/profile");
+  expect(nav().queryByRole("link", { name: "Privacy policy" })).toBeNull();
+});

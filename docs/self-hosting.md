@@ -32,6 +32,9 @@ first account, login providers, apps and the Discord bot. The examples use
 2. **Decide who may register.** New instances are invite-only. Create invites with
    `POST /api/v1/admin/invites`, or open registration with
    `PATCH /api/v1/admin/settings` and `{"registration":"open"}`.
+   If people other than you use the instance, link your privacy policy under Settings →
+   Instance, or with `{"privacy_url":"https://…"}`; the dashboard shows it at sign-in, at
+   sign-up and in the settings.
 
 3. **Add login providers.** Username and password work out of the box. GitHub, Discord and
    any OpenID Connect provider are configured with `PUT /api/v1/admin/providers/{key}`.

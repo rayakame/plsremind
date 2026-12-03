@@ -3,6 +3,7 @@ package account
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -123,8 +124,12 @@ func getSettings(d *core.Deps) fiber.Handler {
 		if err != nil {
 			return err
 		}
-		return c.JSON(fiber.Map{"name": settings.Name, "registration": settings.Registration})
+		return c.JSON(settingsView(settings.Name, settings.Registration, settings.PrivacyUrl))
 	}
+}
+
+func settingsView(name, registration, privacyURL string) fiber.Map {
+	return fiber.Map{"name": name, "registration": registration, "privacy_url": privacyURL}
 }
 
 func patchSettings(d *core.Deps) fiber.Handler {
@@ -132,17 +137,18 @@ func patchSettings(d *core.Deps) fiber.Handler {
 		var in struct {
 			Name         *string `json:"name"`
 			Registration *string `json:"registration"`
+			PrivacyURL   *string `json:"privacy_url"`
 		}
 		if err := api.Body(c, &in); err != nil {
 			return err
 		}
 		var out sqlc.UpdateSettingsRow
 		err := store.Tx(c.Context(), d.Pool, func(q *sqlc.Queries) error {
-			current, err := q.GetSettings(c.Context())
+			current, err := q.GetSettingsForUpdate(c.Context())
 			if err != nil {
 				return err
 			}
-			params := sqlc.UpdateSettingsParams{Name: current.Name, Registration: current.Registration}
+			params := sqlc.UpdateSettingsParams(current)
 			fields := map[string]string{}
 			if in.Name != nil {
 				params.Name = strings.TrimSpace(*in.Name)
@@ -156,6 +162,12 @@ func patchSettings(d *core.Deps) fiber.Handler {
 					fields["registration"] = `Must be "open" or "invite".`
 				}
 			}
+			if in.PrivacyURL != nil {
+				params.PrivacyUrl = strings.TrimSpace(*in.PrivacyURL)
+				if !pageAddress(params.PrivacyUrl) {
+					fields["privacy_url"] = "Must be empty or an https address of at most 512 characters."
+				}
+			}
 			if len(fields) > 0 {
 				return api.Validation(fields)
 			}
@@ -165,8 +177,16 @@ func patchSettings(d *core.Deps) fiber.Handler {
 		if err != nil {
 			return err
 		}
-		return c.JSON(fiber.Map{"name": out.Name, "registration": out.Registration})
+		return c.JSON(settingsView(out.Name, out.Registration, out.PrivacyUrl))
 	}
+}
+
+func pageAddress(raw string) bool {
+	if raw == "" {
+		return true
+	}
+	u, err := url.Parse(raw)
+	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && utf8.RuneCountInString(raw) <= 512
 }
 
 func listUsers(d *core.Deps) fiber.Handler {

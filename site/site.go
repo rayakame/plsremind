@@ -35,8 +35,8 @@ type asset struct {
 }
 
 type site struct {
-	index, notFound []byte
-	assets          map[string]asset
+	index, privacy, notFound []byte
+	assets                   map[string]asset
 }
 
 // NewSite renders the page once, with the links of cfg, and serves it with its files.
@@ -57,7 +57,7 @@ func NewSite(cfg Config) (http.Handler, error) {
 		return nil, err
 	}
 	s := &site{assets: assets}
-	for name, out := range map[string]*[]byte{"index.html.tmpl": &s.index, "404.html.tmpl": &s.notFound} {
+	for name, out := range map[string]*[]byte{"index.html.tmpl": &s.index, "privacy.html.tmpl": &s.privacy, "404.html.tmpl": &s.notFound} {
 		var page bytes.Buffer
 		if err := pages.ExecuteTemplate(&page, name, cfg); err != nil {
 			return nil, err
@@ -136,6 +136,8 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.URL.Path == "/":
 		s.page(w, r, http.StatusOK, s.index)
+	case r.URL.Path == "/privacy":
+		s.page(w, r, http.StatusOK, s.privacy)
 	case r.URL.Path == "/healthz":
 		header.Set("Cache-Control", "no-store")
 		header.Set("Content-Type", "text/plain; charset=utf-8")

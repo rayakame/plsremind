@@ -411,6 +411,9 @@ paths:
                   type: string
                 registration:
                   type: string
+                privacy_url:
+                  type: string
+                  description: An https address of at most 512 characters, or empty for none.
       responses:
         "200":
           description: The updated settings.
@@ -1891,7 +1894,7 @@ components:
                 type: string
     Info:
       type: object
-      required: [name, version, setup_required, setup_token_required, registration, login_methods, gateway_url]
+      required: [name, version, setup_required, setup_token_required, registration, privacy_url, login_methods, gateway_url]
       properties:
         name:
           type: string
@@ -1909,6 +1912,9 @@ components:
         registration:
           type: string
           enum: [open, invite]
+        privacy_url:
+          type: string
+          description: The instance's privacy policy, which the dashboard links at sign-in; empty for none.
         login_methods:
           type: array
           description: Every provider that allows logging in, linking or both.
@@ -2060,13 +2066,16 @@ components:
           format: date-time
     Settings:
       type: object
-      required: [name, registration]
+      required: [name, registration, privacy_url]
       properties:
         name:
           type: string
         registration:
           type: string
           enum: [open, invite]
+        privacy_url:
+          type: string
+          description: Where the instance's privacy policy is; empty for none.
     Invite:
       type: object
       required: [id, created_at, expires_at, used_at, used_by]

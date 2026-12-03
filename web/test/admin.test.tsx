@@ -131,6 +131,43 @@ test("the instance gets a name and a way to register", async () => {
   ]);
 });
 
+test("the instance links its privacy policy, and can stop linking it", async () => {
+  const app = await page("instance");
+  app.route("PATCH", "/admin/settings", (call) => ({
+    status: 200,
+    body: { name: "plsremind", registration: "open", privacy_url: "", ...(call.body as object) },
+  }));
+  const address = await screen.findByLabelText("Privacy policy");
+  await userEvent.type(address, "https://example.com/privacy{Enter}");
+  await waitFor(() => expect(app.sent("PATCH", "/admin/settings")).toHaveLength(1));
+  await userEvent.clear(address);
+  await userEvent.tab();
+  await waitFor(() => expect(app.sent("PATCH", "/admin/settings")).toHaveLength(2));
+  expect(app.sent("PATCH", "/admin/settings").map((call) => call.body)).toEqual([
+    { privacy_url: "https://example.com/privacy" },
+    { privacy_url: "" },
+  ]);
+});
+
+test("the settings link the privacy policy as soon as it is saved, and drop it once cleared", async () => {
+  const app = await page("instance");
+  app.route("PATCH", "/admin/settings", (call) => ({
+    status: 200,
+    body: { name: "plsremind", registration: "open", privacy_url: "", ...(call.body as object) },
+  }));
+  const nav = within(await screen.findByRole("navigation", { name: "Settings" }));
+  const address = await screen.findByLabelText("Privacy policy");
+  await userEvent.type(address, "https://example.com/privacy{Enter}");
+  await waitFor(() =>
+    expect(nav.getByRole("link", { name: "Privacy policy" }).getAttribute("href")).toBe(
+      "https://example.com/privacy",
+    ),
+  );
+  await userEvent.clear(address);
+  await userEvent.tab();
+  await waitFor(() => expect(nav.queryByRole("link", { name: "Privacy policy" })).toBeNull());
+});
+
 test("users are promoted, blocked, given a new password and deleted", async () => {
   const app = await page("users");
   app.route("PATCH", "/admin/users/u2", (call) => ({

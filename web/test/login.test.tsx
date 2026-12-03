@@ -114,3 +114,22 @@ test("a failed sign-in elsewhere is explained on the login page", async () => {
   await renderApp({ user: null, path: "/?auth_error=login_disabled" });
   expect((await screen.findByRole("alert")).textContent).toBe("Signing in this way is turned off.");
 });
+
+test("the privacy policy is linked at sign-in and sign-up", async () => {
+  const privacy = "https://example.com/privacy";
+  await renderApp({ user: null, info: { privacy_url: privacy } });
+  expect((await screen.findByRole("link", { name: "Privacy policy" })).getAttribute("href")).toBe(
+    privacy,
+  );
+  cleanup();
+  await renderApp({ user: null, path: "/register", info: { privacy_url: privacy } });
+  expect((await screen.findByRole("link", { name: "Privacy policy" })).getAttribute("href")).toBe(
+    privacy,
+  );
+});
+
+test("an instance without a privacy policy links none", async () => {
+  await renderApp({ user: null });
+  await screen.findByLabelText("Username");
+  expect(screen.queryByRole("link", { name: "Privacy policy" })).toBeNull();
+});

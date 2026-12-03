@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · plsremind</title>
+<meta name="description" content="What plsremind.com and the plsremind instance at {{.DashboardHost}} store about you, why, for how long, and who else sees it.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://plsremind.com/privacy">
+<link rel="icon" href="{{asset "img/icon.svg"}}" type="image/svg+xml">
+<link rel="icon" href="{{asset "img/favicon-32.png"}}" sizes="32x32" type="image/png">
+<link rel="icon" href="{{asset "img/favicon-16.png"}}" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="{{asset "img/apple-touch-icon.png"}}">
+<link rel="stylesheet" href="{{asset "styles.css"}}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+{{template "bar" .}}
+
+<main id="main" class="doc wrap">
+  <p class="mono doc-kicker">Last updated 3 December 2026</p>
+  <h1>Privacy policy</h1>
+  <p class="doc-lead">This policy covers plsremind.com, the plsremind instance at <a href="{{.DashboardURL}}">{{.DashboardHost}}</a> and its Discord bot. plsremind is open source; if you use an instance someone else runs, that person is responsible for it, not us.</p>
+
+  <section aria-labelledby="who">
+    <h2 id="who">Who is responsible</h2>
+    <p>plsremind is run by rayakame, the controller under the GDPR. For anything about your data, write to <a href="mailto:mail@rayakame.dev">mail@rayakame.dev</a>.</p>
+  </section>
+
+  <section aria-labelledby="site">
+    <h2 id="site">Visiting plsremind.com</h2>
+    <p>The product page sets no cookies, runs no scripts and no analytics, and loads its fonts and images from its own server. Our server keeps no record of your visit. Every request passes through Cloudflare, which needs your IP address and the request to deliver the page and to keep attacks away (see <a href="#others">Who else sees your data</a>).</p>
+    <p>Legal basis: our legitimate interest in a page that works and stays up, Art. 6(1)(f) GDPR.</p>
+  </section>
+
+  <section aria-labelledby="account">
+    <h2 id="account">Your account</h2>
+    <p>You can sign up with a username and password, with GitHub or with Discord. We store:</p>
+    <ul>
+      <li>your display name, time zone, quiet hours and reminder settings;</li>
+      <li>for a password: your username and a hash of the password, never the password itself;</li>
+      <li>for GitHub or Discord: your account ID there, username, display name and profile picture. We ask GitHub only for your public profile (<code>read:user</code>) and Discord only for who you are (<code>identify</code>; when you link the bot, also <code>applications.commands</code>, so its commands work for you). The access token we receive is stored encrypted and used only to withdraw our access when you unlink the account or delete yours.</li>
+    </ul>
+    <p>We do not ask for your email address.</p>
+    <p>Legal basis: the contract with you, Art. 6(1)(b) GDPR.</p>
+  </section>
+
+  <section aria-labelledby="content">
+    <h2 id="content">What you put in</h2>
+    <p>Your lists and items with their titles, notes, due dates, priorities and subitems, and the reminders you set. They stay until you delete them or your account. To deliver reminders and to keep the dashboard and connected apps in step, we also keep:</p>
+    <ul>
+      <li>a record of each change, for 24 hours;</li>
+      <li>a history of the reminders sent and their delivery, for 30 days;</li>
+      <li>the test messages you send to an app from your settings, for 30 days.</li>
+    </ul>
+    <p>Legal basis: the contract with you, Art. 6(1)(b) GDPR.</p>
+  </section>
+
+  <section aria-labelledby="discord">
+    <h2 id="discord">Reminders in Discord</h2>
+    <p>If you link Discord and turn on the plsremind bot, it sends your reminders as direct messages in Discord, so what a reminder says, such as an item's title and due time, goes through Discord. What you send the bot, for example with <code>/remind</code>, goes through Discord too. The bot keeps your Discord user ID and the ID of your direct message channel with it; for each reminder message it keeps which item it belongs to for 30 days, so that its buttons keep working.</p>
+    <p>Legal basis: the contract with you, Art. 6(1)(b) GDPR.</p>
+  </section>
+
+  <section aria-labelledby="security">
+    <h2 id="security">Signing in and security</h2>
+    <p>When you sign in we store a session. It ends when you sign out, after 30 days without use, and at the latest 90 days after you signed in. To slow down password guessing and floods of requests, the dashboard counts requests per IP address in memory for one minute; it writes IP addresses nowhere. Our services keep technical logs of errors and their own activity, without IP addresses, on our server; they are overwritten as they grow.</p>
+    <p>Legal basis: our legitimate interest in a secure service, Art. 6(1)(f) GDPR.</p>
+  </section>
+
+  <section aria-labelledby="backups">
+    <h2 id="backups">Backups</h2>
+    <p>Once a day we back up the dashboard's database and the bot's data, encrypted with a key that is kept offline, to Cloudflare R2 in the EU. A backup is deleted after 31 days, so something you delete can stay in a backup until then. We use backups only to restore the service after a failure.</p>
+    <p>Legal basis: our legitimate interest in not losing your data, Art. 6(1)(f) GDPR.</p>
+  </section>
+
+  <section aria-labelledby="cookies">
+    <h2 id="cookies">Cookies and storage in your browser</h2>
+    <dl>
+      <dt><code>plsr_session</code></dt>
+      <dd>A cookie on {{.DashboardHost}} that keeps you signed in, for as long as your session lasts.</dd>
+      <dt><code>plsr_oauth_state</code></dt>
+      <dd>A cookie set while you sign in with GitHub or Discord, so that nobody else can finish the sign-in for you. It expires after 10 minutes.</dd>
+      <dt><code>plsremind.theme</code></dt>
+      <dd>Stored in your browser only if you pick a light or dark theme in the dashboard.</dd>
+    </dl>
+    <p>All three are needed for what you asked for, so they need no consent (§ 25(2) no. 2 TDDDG). There is no tracking and no advertising.</p>
+  </section>
+
+  <section aria-labelledby="others">
+    <h2 id="others">Who else sees your data</h2>
+    <ul>
+      <li><strong>netcup GmbH</strong>, Karlsruhe, Germany, runs the server everything is stored on.</li>
+      <li><strong>Cloudflare, Inc.</strong>, USA, carries every request to plsremind.com and {{.DashboardHost}}, and stores the encrypted backups in the EU.</li>
+      <li><strong>GitHub, Inc.</strong> and <strong>Discord Inc.</strong>, USA, only if you sign in with them or use the bot. For their own services they decide about your data themselves; see the privacy policies of <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a> and <a href="https://discord.com/privacy">Discord</a>.</li>
+    </ul>
+    <p>Where data goes to the USA, it rests on the European Commission's adequacy decision for the EU-U.S. Data Privacy Framework, under which these companies are certified, and otherwise on the EU's standard contractual clauses. We do not sell your data or share it with anyone else.</p>
+  </section>
+
+  <section aria-labelledby="rights">
+    <h2 id="rights">Your rights</h2>
+    <p>You can ask us what we store about you and have it corrected, deleted, restricted or handed to you in a common format (Art. 15 to 18 and 20 GDPR). Where we rely on our legitimate interest, you can object (Art. 21 GDPR). Write to <a href="mailto:mail@rayakame.dev">mail@rayakame.dev</a>.</p>
+    <p>You can delete your account yourself in the dashboard's settings. That removes your account and everything in it at once, ends your sessions, and asks GitHub and Discord to withdraw our access to your accounts there. Should one of them not answer, you can withdraw it yourself in your GitHub or Discord settings, under authorized applications. The Discord bot deletes what it keeps about you as soon as it hears of the deletion, or once it is back if it is offline at that moment. The backups keep a copy for at most 31 days.</p>
+    <p>You can also complain to a data protection supervisory authority, in particular the one where you live (Art. 77 GDPR).</p>
+  </section>
+
+  <section aria-labelledby="else">
+    <h2 id="else">Anything else</h2>
+    <p>Nobody has to use plsremind; without an account you can only read this page and the product page. We make no automated decisions about you and build no profiles. When this policy changes, the date at the top changes with it.</p>
+  </section>
+</main>
+
+{{template "foot" .}}
+</body>
+</html>

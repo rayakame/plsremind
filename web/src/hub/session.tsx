@@ -1,4 +1,4 @@
-import { ApiError, Client, type Info, type RestClient } from "plsremind";
+import { ApiError, Client, type Info, type RestClient, type Settings } from "plsremind";
 import { optimistic, type OptimisticView } from "plsremind/optimistic";
 import {
   createContext,
@@ -30,6 +30,8 @@ export class Session {
   #timer: ReturnType<typeof setTimeout> | undefined;
   #asked = false;
   #asking: AbortController | undefined;
+  #adopted: Settings | undefined;
+  #adoptions = 0;
 
   constructor(make: () => Client) {
     this.#make = make;
@@ -63,10 +65,18 @@ export class Session {
     this.reload();
   }
 
-  /** Takes over a new name of the instance without starting over. */
-  rename(name: string): void {
+  /** Takes over changed instance settings without starting over. */
+  adopt(settings: Settings): void {
+    this.#adopted = settings;
+    this.#adoptions++;
     if (this.state.phase === "loading" || this.state.phase === "unreachable") return;
-    this.#set({ ...this.state, info: { ...this.state.info, name } });
+    this.#set({ ...this.state, info: this.#withAdopted(this.state.info) });
+  }
+
+  #withAdopted(info: Info): Info {
+    if (!this.#adopted) return info;
+    const { name, registration, privacyUrl } = this.#adopted;
+    return { ...info, name, registration, privacyUrl };
   }
 
   #set(state: SessionState): void {
@@ -84,13 +94,16 @@ export class Session {
     const shown = this.state.phase === "ready" ? this.state.client : undefined;
     if (this.#client !== shown) this.#client?.close();
     const client = (this.#client = this.#make());
+    const adoptions = this.#adoptions;
     let connected = false;
     try {
-      const info = await client.rest.getInfo({ signal: signal() });
+      const fetched = await client.rest.getInfo({ signal: signal() });
+      // A save that lands while this start is under way is newer than what it fetched.
+      const current = () => (this.#adoptions === adoptions ? fetched : this.#withAdopted(fetched));
       if (stale()) return;
-      if (info.setupRequired) {
+      if (fetched.setupRequired) {
         shown?.close();
-        return this.#set({ phase: "setup", info, rest: client.rest });
+        return this.#set({ phase: "setup", info: current(), rest: client.rest });
       }
       try {
         await client.rest.getUser({ signal: signal() });
@@ -100,7 +113,7 @@ export class Session {
         shown?.close();
         const asked = this.#asked;
         this.#asked = false;
-        return this.#set({ phase: "signedOut", info, rest: client.rest, asked });
+        return this.#set({ phase: "signedOut", info: current(), rest: client.rest, asked });
       }
       if (stale()) return;
       const view = optimistic(client);
@@ -110,7 +123,7 @@ export class Session {
         if (user) {
           if (this.state.phase === "ready" && this.state.client === client) return;
           shown?.close();
-          this.#set({ phase: "ready", info, client, view, userId: user.userId });
+          this.#set({ phase: "ready", info: current(), client, view, userId: user.userId });
         } else if (this.state.phase === "ready" && this.state.client === client) {
           void this.#boot(0);
         }

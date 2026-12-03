@@ -87,6 +87,7 @@ type InstanceSetting struct {
 	ID           bool
 	Name         string
 	Registration string
+	PrivacyUrl   string
 }
 
 type Invite struct {

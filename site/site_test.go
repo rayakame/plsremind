@@ -97,7 +97,7 @@ func TestEveryLocalReferenceResolves(t *testing.T) {
 			t.Errorf("%s: status %d", ref, response.StatusCode)
 			continue
 		}
-		if strings.HasPrefix(response.Header.Get("Content-Type"), "text/css") {
+		if contentType := response.Header.Get("Content-Type"); strings.HasPrefix(contentType, "text/css") || strings.HasPrefix(contentType, "text/html") {
 			queue = append(queue, referencesIn(content)...)
 		}
 	}
@@ -135,6 +135,53 @@ func TestNothingIsLoadedFromAnotherHost(t *testing.T) {
 	for _, ref := range referencesIn(css) {
 		if strings.Contains(ref, "//") {
 			t.Errorf("the stylesheet loads from another host: %s", ref)
+		}
+	}
+}
+
+func TestPrivacyPolicy(t *testing.T) {
+	response, body := get(t, newSite(t, Config{}), http.MethodGet, "/privacy")
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("status %d", response.StatusCode)
+	}
+	if got := response.Header.Get("Content-Type"); !strings.HasPrefix(got, "text/html") {
+		t.Errorf("content type %q", got)
+	}
+	for _, want := range []string{"<h1>Privacy policy</h1>", `href="mailto:mail@rayakame.dev"`, `href="https://app.example.com"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+}
+
+func TestPrivacyPolicyNamesTheConfiguredDashboard(t *testing.T) {
+	_, body := get(t, newSite(t, Config{DashboardURL: "https://dash.example.com"}), http.MethodGet, "/privacy")
+	if strings.Contains(body, "app.plsremind.com") {
+		t.Error("the policy names app.plsremind.com instead of the configured dashboard")
+	}
+	if strings.Count(body, "dash.example.com") < 4 {
+		t.Errorf("the configured dashboard is named fewer than four times:\n%s", body)
+	}
+}
+
+func TestPagesLinkThePrivacyPolicy(t *testing.T) {
+	site := newSite(t, Config{})
+	for _, target := range []string{"/", "/privacy"} {
+		_, body := get(t, site, http.MethodGet, target)
+		if !strings.Contains(body, `href="/privacy"`) {
+			t.Errorf("%s does not link the privacy policy", target)
+		}
+	}
+}
+
+func TestPrivacyPolicyLoadsNothingFromAnotherHost(t *testing.T) {
+	_, body := get(t, newSite(t, Config{}), http.MethodGet, "/privacy")
+	if strings.Contains(body, "<script") {
+		t.Error("the page carries a script")
+	}
+	for _, match := range regexp.MustCompile(`(?:src|srcset)="([^"]+)"|<link rel="(?:stylesheet|icon|apple-touch-icon|preload)"[^>]*href="([^"]+)"`).FindAllStringSubmatch(body, -1) {
+		if ref := match[1] + match[2]; !strings.HasPrefix(ref, "/") {
+			t.Errorf("loaded from elsewhere: %s", ref)
 		}
 	}
 }
@@ -224,7 +271,7 @@ func TestHealth(t *testing.T) {
 
 func TestHeadTellsTheLength(t *testing.T) {
 	site := newSite(t, Config{})
-	for _, target := range []string{"/", "/missing", "/static/styles.css"} {
+	for _, target := range []string{"/", "/privacy", "/missing", "/static/styles.css"} {
 		got, body := get(t, site, http.MethodGet, target)
 		head, _ := get(t, site, http.MethodHead, target)
 		want := fmt.Sprint(len(body))

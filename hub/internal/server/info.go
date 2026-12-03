@@ -33,6 +33,7 @@ func info(d *core.Deps) fiber.Handler {
 			"setup_required":       users == 0,
 			"setup_token_required": users == 0 && d.Cfg.SetupToken != "",
 			"registration":         settings.Registration,
+			"privacy_url":          settings.PrivacyUrl,
 			"login_methods":        loginMethods,
 			// http becomes ws and https becomes wss.
 			"gateway_url": "ws" + strings.TrimPrefix(d.Cfg.PublicURL, "http") + "/api/v1/gateway",

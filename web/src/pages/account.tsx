@@ -12,8 +12,10 @@ function Frame(props: {
   title: string;
   lead?: string;
   error: string | undefined;
+  privacy?: string;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <main className="center">
       <h1 className="h1">{props.title}</h1>
@@ -24,6 +26,13 @@ function Frame(props: {
         </Notice>
       )}
       {props.children}
+      {props.privacy && (
+        <p className="text">
+          <a href={props.privacy} target="_blank" rel="noreferrer">
+            {t("account.privacy")}
+          </a>
+        </p>
+      )}
     </main>
   );
 }
@@ -123,7 +132,12 @@ export function LoginPage(props: { info: Info; rest: RestClient }) {
     error ?? (elsewhere ? (describeCode(elsewhere) ?? t("errors.unexpected")) : undefined);
 
   return (
-    <Frame title={t("account.signIn")} lead={props.info.name} error={shown}>
+    <Frame
+      title={t("account.signIn")}
+      lead={props.info.name}
+      error={shown}
+      privacy={props.info.privacyUrl}
+    >
       {hasPassword(props.info) && (
         <form className="stack" onSubmit={(event) => void submit(event)}>
           <Field label={t("account.username")}>
@@ -174,7 +188,12 @@ export function RegisterPage(props: { info: Info; rest: RestClient }) {
   );
 
   return (
-    <Frame title={t("account.register")} lead={props.info.name} error={error}>
+    <Frame
+      title={t("account.register")}
+      lead={props.info.name}
+      error={error}
+      privacy={props.info.privacyUrl}
+    >
       <form className="stack" onSubmit={(event) => void submit(event)}>
         {invited && (
           <Field label={t("account.inviteCode")}>
