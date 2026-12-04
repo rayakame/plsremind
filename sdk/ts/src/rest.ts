@@ -115,6 +115,11 @@ interface Request {
 const maxRetries = 3;
 const longestWait = 30_000;
 
+// Hubs from before privacy links have none.
+function withPrivacy(settings: Settings): Settings {
+  return { ...settings, privacyUrl: settings.privacyUrl ?? "" };
+}
+
 function seg(value: string): string {
   return encodeURIComponent(value);
 }
@@ -250,8 +255,12 @@ export class RestClient {
     const loginMethods = (info.loginMethods as readonly Partial<LoginMethod>[] | undefined)?.map(
       (method) => ({ ...method, login: method.login ?? true, link: method.link ?? false }),
     );
-    // Hubs from before setup codes never ask for one.
-    const known = { ...info, setupTokenRequired: info.setupTokenRequired ?? false };
+    // Hubs from before setup codes never ask for one, and those from before privacy links have none.
+    const known = {
+      ...info,
+      setupTokenRequired: info.setupTokenRequired ?? false,
+      privacyUrl: info.privacyUrl ?? "",
+    };
     return loginMethods ? { ...known, loginMethods: loginMethods as LoginMethod[] } : known;
   }
 
@@ -325,15 +334,15 @@ export class RestClient {
     return this.#request("DELETE", "/sessions", { user: true, options });
   }
 
-  getSettings(options?: CallOptions): Promise<Settings> {
-    return this.#request("GET", "/admin/settings", { options });
+  async getSettings(options?: CallOptions): Promise<Settings> {
+    return withPrivacy(await this.#request("GET", "/admin/settings", { options }));
   }
 
-  updateSettings(
-    changes: { name?: string; registration?: Registration },
+  async updateSettings(
+    changes: { name?: string; registration?: Registration; privacyUrl?: string },
     options?: CallOptions,
   ): Promise<Settings> {
-    return this.#request("PATCH", "/admin/settings", { body: changes, options });
+    return withPrivacy(await this.#request("PATCH", "/admin/settings", { body: changes, options }));
   }
 
   listInvites(options?: CallOptions): Promise<Invite[]> {

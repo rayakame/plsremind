@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { useHub } from "../../hub/session.js";
 import { useT, type Key } from "../../i18n/index.js";
 import { routes } from "../../shell/router.js";
 import { Icon } from "../../ui/icon.js";
@@ -50,6 +51,7 @@ export function SettingsNav(props: {
   warn: boolean;
 }) {
   const t = useT();
+  const { info } = useHub();
   return (
     <nav className="snav" aria-label={t("nav.settings")}>
       {groups.map((group) => {
@@ -74,6 +76,11 @@ export function SettingsNav(props: {
           )),
         ];
       })}
+      {info.privacyUrl && (
+        <a className="nav privacy" href={info.privacyUrl} target="_blank" rel="noreferrer">
+          <span className="t">{t("account.privacy")}</span>
+        </a>
+      )}
     </nav>
   );
 }

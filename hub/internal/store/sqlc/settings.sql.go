@@ -10,39 +10,59 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT name, registration FROM instance_settings
+SELECT name, registration, privacy_url FROM instance_settings
 `
 
 type GetSettingsRow struct {
 	Name         string
 	Registration string
+	PrivacyUrl   string
 }
 
 func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
 	row := q.db.QueryRow(ctx, getSettings)
 	var i GetSettingsRow
-	err := row.Scan(&i.Name, &i.Registration)
+	err := row.Scan(&i.Name, &i.Registration, &i.PrivacyUrl)
+	return i, err
+}
+
+const getSettingsForUpdate = `-- name: GetSettingsForUpdate :one
+SELECT name, registration, privacy_url FROM instance_settings FOR UPDATE
+`
+
+type GetSettingsForUpdateRow struct {
+	Name         string
+	Registration string
+	PrivacyUrl   string
+}
+
+func (q *Queries) GetSettingsForUpdate(ctx context.Context) (GetSettingsForUpdateRow, error) {
+	row := q.db.QueryRow(ctx, getSettingsForUpdate)
+	var i GetSettingsForUpdateRow
+	err := row.Scan(&i.Name, &i.Registration, &i.PrivacyUrl)
 	return i, err
 }
 
 const updateSettings = `-- name: UpdateSettings :one
-UPDATE instance_settings SET name = $1, registration = $2
-RETURNING name, registration
+UPDATE instance_settings SET name = $1, registration = $2, privacy_url = $3
+RETURNING name, registration, privacy_url
 `
 
 type UpdateSettingsParams struct {
 	Name         string
 	Registration string
+	PrivacyUrl   string
 }
 
 type UpdateSettingsRow struct {
 	Name         string
 	Registration string
+	PrivacyUrl   string
 }
 
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (UpdateSettingsRow, error) {
-	row := q.db.QueryRow(ctx, updateSettings, arg.Name, arg.Registration)
+	row := q.db.QueryRow(ctx, updateSettings, arg.Name, arg.Registration, arg.PrivacyUrl)
 	var i UpdateSettingsRow
-	err := row.Scan(&i.Name, &i.Registration)
+	err := row.Scan(&i.Name, &i.Registration, &i.PrivacyUrl)
 	return i, err
 }

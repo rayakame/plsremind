@@ -43,3 +43,12 @@ func webAddress(name, value string) error {
 	}
 	return nil
 }
+
+// DashboardHost is the dashboard's host name, as the privacy policy names it.
+func (c Config) DashboardHost() string {
+	parsed, err := url.Parse(c.DashboardURL)
+	if err != nil {
+		return c.DashboardURL
+	}
+	return parsed.Host
+}

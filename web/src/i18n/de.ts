@@ -41,6 +41,7 @@ export const de: Texts = {
   "account.continueWith": "Weiter mit {name}",
   "account.toRegister": "Konto anlegen",
   "account.toLogin": "Ich habe schon ein Konto",
+  "account.privacy": "Datenschutzerklärung",
   "errors.network": "Der Hub hat nicht geantwortet. Prüfe deine Verbindung.",
   "errors.unexpected": "Etwas ist schiefgegangen.",
   "errors.validation_failed": "Bitte prüfe deine Eingabe.",
@@ -418,6 +419,9 @@ export const de: Texts = {
   "admin.registration": "Wer sich registrieren kann",
   "admin.registrationOpen": "Alle",
   "admin.registrationInvite": "Nur mit Einladung",
+  "admin.privacy": "Datenschutzerklärung",
+  "admin.privacyHint":
+    "Eine https-Adresse. Das Dashboard verlinkt sie bei der Anmeldung, bei der Registrierung und in den Einstellungen; leer lassen für keine.",
   "admin.role": "Rolle",
   "admin.roleUser": "Nutzer",
   "admin.roleAdmin": "Admin",

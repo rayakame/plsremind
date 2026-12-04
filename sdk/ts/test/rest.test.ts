@@ -360,6 +360,28 @@ test("login methods of a hub that does not say whether they link log in and do n
   const info = await rest.getInfo();
   expect(info.loginMethods[0]).toMatchObject({ login: true, link: false });
   expect(info.setupTokenRequired).toBe(false);
+  expect(info.privacyUrl).toBe("");
+});
+
+test("instance settings of a hub without privacy links have none", async () => {
+  const { rest } = fake([
+    { status: 200, body: { name: "hub", registration: "open" } },
+    { status: 200, body: { name: "hub", registration: "invite" } },
+  ]);
+  expect((await rest.getSettings()).privacyUrl).toBe("");
+  expect((await rest.updateSettings({ registration: "invite" })).privacyUrl).toBe("");
+});
+
+test("the privacy link is sent and read under its API name", async () => {
+  const { rest, calls } = fake([
+    {
+      status: 200,
+      body: { name: "hub", registration: "open", privacy_url: "https://example.com/privacy" },
+    },
+  ]);
+  const settings = await rest.updateSettings({ privacyUrl: "https://example.com/privacy" });
+  expect(calls[0]!.body).toEqual({ privacy_url: "https://example.com/privacy" });
+  expect(settings.privacyUrl).toBe("https://example.com/privacy");
 });
 
 test("setup sends the setup code along", async () => {

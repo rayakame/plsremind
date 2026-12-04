@@ -33,6 +33,8 @@ export interface Info {
   /** True while setup still has to happen and wants the operator's setup code. */
   readonly setupTokenRequired: boolean;
   readonly registration: Registration;
+  /** The instance's privacy policy, or empty when it links none. */
+  readonly privacyUrl: string;
   readonly loginMethods: readonly LoginMethod[];
 }
 
@@ -93,6 +95,8 @@ export interface Identity {
 export interface Settings {
   readonly name: string;
   readonly registration: Registration;
+  /** An https address of at most 512 characters, or empty for none. */
+  readonly privacyUrl: string;
 }
 
 export interface Invite {

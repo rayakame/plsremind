@@ -1,0 +1,30 @@
+{{define "bar"}}<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="logo" href="/" aria-label="plsremind home">
+      <picture>
+        <source srcset="{{asset "img/wordmark-dark.svg"}}" media="(prefers-color-scheme: dark)">
+        <img src="{{asset "img/wordmark.svg"}}" alt="plsremind" width="102" height="40">
+      </picture>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="https://github.com/rayakame/plsremind">GitHub</a>
+      {{if .DiscordURL}}<a href="{{.DiscordURL}}">Support Discord</a>{{end}}
+      <a class="nav-cta" href="{{.DashboardURL}}">Open <span class="keep">dashboard<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+    </nav>
+  </div>
+</header>{{end}}
+
+{{define "foot"}}<footer class="foot">
+  <div class="wrap foot-inner">
+    <picture>
+      <source srcset="{{asset "img/wordmark-dark.svg"}}" media="(prefers-color-scheme: dark)">
+      <img src="{{asset "img/wordmark.svg"}}" alt="plsremind" width="72" height="28">
+    </picture>
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="{{.DashboardURL}}">DASHBOARD</a>
+      <a href="https://github.com/rayakame/plsremind">GITHUB</a>
+      {{if .DiscordURL}}<a href="{{.DiscordURL}}">DISCORD</a>{{end}}
+      <a href="/privacy">PRIVACY</a>
+    </nav>
+  </div>
+</footer>{{end}}

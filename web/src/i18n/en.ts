@@ -37,6 +37,7 @@ export const en = {
   "account.continueWith": "Continue with {name}",
   "account.toRegister": "Create an account",
   "account.toLogin": "I already have an account",
+  "account.privacy": "Privacy policy",
   "errors.network": "The hub did not answer. Check your connection.",
   "errors.unexpected": "Something went wrong.",
   "errors.validation_failed": "Please check your input.",
@@ -404,6 +405,9 @@ export const en = {
   "admin.registration": "Who can register",
   "admin.registrationOpen": "Anyone",
   "admin.registrationInvite": "By invite only",
+  "admin.privacy": "Privacy policy",
+  "admin.privacyHint":
+    "An https address. The dashboard links it at sign-in, at sign-up and in the settings; leave it empty for none.",
   "admin.role": "Role",
   "admin.roleUser": "User",
   "admin.roleAdmin": "Admin",
