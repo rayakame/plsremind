@@ -101,7 +101,9 @@ def test_an_item_is_picked_by_its_id_or_by_a_title_only_it_has(hub: FakeHub) -> 
 
 async def test_remind_makes_an_item_and_a_reminder_and_says_so_in_private(hub: FakeHub) -> None:
     ctx = discord.command()
-    await remind.remind(ctx, the(hub), when="2h", what=" Laundry ", note="the white one", public=False)
+    await remind.remind(
+        ctx, the(hub), when="2h", what=" Laundry ", note="the white one", priority=None, list_=None, public=False
+    )
     (added,) = hub.named("add")
     assert (added["user"], added["title"], added["note"]) == (MIA, "Laundry", "the white one")
     assert added["due_at"] is None
@@ -112,19 +114,54 @@ async def test_remind_makes_an_item_and_a_reminder_and_says_so_in_private(hub: F
     assert "https://todo.example.com/items/" in text
 
 
+async def test_remind_can_put_the_item_in_a_list_with_a_priority(hub: FakeHub) -> None:
+    await remind.remind(
+        discord.command(), the(hub), when="2h", what="x", note=None, priority="high", list_=things.WORK, public=False
+    )
+    (added,) = hub.named("add")
+    assert (added["priority"], added["list_id"]) == (plsremind.Priority.HIGH, things.WORK)
+    assert hub.named("remind")[0]["at"] == NOW + 2 * HOUR
+
+
+async def test_remind_without_a_list_or_priority_leaves_both_to_the_hub(hub: FakeHub) -> None:
+    await remind.remind(
+        discord.command(), the(hub), when="2h", what="x", note=None, priority=None, list_=None, public=False
+    )
+    (added,) = hub.named("add")
+    assert (added["priority"], added["list_id"]) == (None, None)
+
+
+async def test_a_reminder_in_a_list_nobody_knows_creates_nothing(hub: FakeHub) -> None:
+    ctx = discord.command()
+    await remind.remind(ctx, the(hub), when="2h", what="x", note=None, priority=None, list_="nope", public=False)
+    assert hub.calls == []
+    assert "Diese Liste kenne ich nicht" in discord.replied(ctx)[1]
+
+
 async def test_a_day_without_a_time_reminds_at_nine(hub: FakeHub) -> None:
-    await remind.remind(discord.command(), the(hub), when="morgen", what="x", note=None, public=False)
+    await remind.remind(
+        discord.command(), the(hub), when="morgen", what="x", note=None, priority=None, list_=None, public=False
+    )
     assert hub.named("remind")[0]["at"] == (NOW + datetime.timedelta(days=1)).replace(hour=9, minute=0)
 
     ctx = discord.command()
-    await remind.remind(ctx, the(hub), when="heute", what="y", note=None, public=False)
+    await remind.remind(ctx, the(hub), when="heute", what="y", note=None, priority=None, list_=None, public=False)
     assert "Diese Zeit ist schon vorbei" in discord.replied(ctx)[1]
     assert len(hub.named("add")) == 1
 
 
 async def test_a_public_confirmation_pings_nobody_and_keeps_the_note_private(hub: FakeHub) -> None:
     ctx = discord.command()
-    await remind.remind(ctx, the(hub), when="2h", what="@everyone <@&5> <@7> party", note="secret", public=True)
+    await remind.remind(
+        ctx,
+        the(hub),
+        when="2h",
+        what="@everyone <@&5> <@7> party",
+        note="secret",
+        priority=None,
+        list_=None,
+        public=True,
+    )
     hidden, text = discord.replied(ctx)
     assert hidden is False
     assert "party" in text
@@ -137,7 +174,7 @@ async def test_a_public_confirmation_pings_nobody_and_keeps_the_note_private(hub
 async def test_a_reminder_that_fails_takes_the_item_back_and_says_so(hub: FakeHub) -> None:
     hub.fail["remind"] = plsremind.ServerError(500, "boom", "no")
     ctx = discord.command()
-    await remind.remind(ctx, the(hub), when="2h", what="x", note=None, public=True)
+    await remind.remind(ctx, the(hub), when="2h", what="x", note=None, priority=None, list_=None, public=True)
     assert len(hub.named("delete")) == 1
     hidden, text = discord.replied(ctx)
     assert hidden is True
@@ -146,7 +183,7 @@ async def test_a_reminder_that_fails_takes_the_item_back_and_says_so(hub: FakeHu
 
 async def test_a_time_nobody_can_read_creates_nothing(hub: FakeHub) -> None:
     ctx = discord.command()
-    await remind.remind(ctx, the(hub), when="bald", what="x", note=None, public=False)
+    await remind.remind(ctx, the(hub), when="bald", what="x", note=None, priority=None, list_=None, public=False)
     assert hub.calls == []
     assert "Diese Zeit habe ich nicht verstanden" in discord.replied(ctx)[1]
 
@@ -238,7 +275,7 @@ type Call = collections.abc.Callable[[mock.Mock, common.Tools], collections.abc.
 
 
 async def _remind(ctx: mock.Mock, tools: common.Tools) -> None:
-    await remind.remind(ctx, tools, when="2h", what="x", note=None, public=True)
+    await remind.remind(ctx, tools, when="2h", what="x", note=None, priority=None, list_=None, public=True)
 
 
 async def _deadline(ctx: mock.Mock, tools: common.Tools) -> None:
@@ -320,8 +357,10 @@ async def test_what_the_hub_refuses_is_said(hub: FakeHub) -> None:
 async def test_each_command_hands_its_options_on(hub: FakeHub) -> None:
     tools = the(hub)
     ctx = discord.command()
-    await remind.Remind.invoke(mock.Mock(when="2h", what="Laundry", note=None, public_ack=False), ctx, tools)
-    assert hub.named("add")[0]["title"] == "Laundry"
+    options = mock.Mock(when="2h", what="Laundry", note=None, priority="high", list=things.WORK, public_ack=False)
+    await remind.Remind.invoke(options, ctx, tools)
+    added = hub.named("add")[0]
+    assert (added["title"], added["priority"], added["list_id"]) == ("Laundry", plsremind.Priority.HIGH, things.WORK)
 
     options = mock.Mock(due="fr", what="Taxes", note=None, priority="low", list=None, public_ack=False)
     await deadline.Deadline.invoke(options, discord.command(), tools)
@@ -329,7 +368,7 @@ async def test_each_command_hands_its_options_on(hub: FakeHub) -> None:
 
     ctx = discord.command()
     await todos.Todos.invoke(mock.Mock(list="work"), ctx, tools)
-    assert "1 offen" in discord.replied(ctx)[1]
+    assert "2 offen" in discord.replied(ctx)[1]
 
     await done.Done.invoke(mock.Mock(item=things.uid(1002)), discord.command(), tools)
     assert hub.named("set_done")[0]["item"] == things.uid(1002)
@@ -374,8 +413,10 @@ async def test_every_command_is_announced_in_both_languages_for_both_kinds_of_in
         assert set(builder.context_types or ()) == set(common.CONTEXTS)
     built = typing.cast("hikari.api.SlashCommandBuilder", await remind.Remind.as_command_builder(EN, provider))
     assert built.name == "remind"
-    assert [option.name for option in built.options] == ["when", "what", "note", "public_ack"]
-    assert [option.is_required for option in built.options] == [True, True, False, False]
+    assert [option.name for option in built.options] == ["when", "what", "note", "priority", "list", "public_ack"]
+    assert [option.is_required for option in built.options] == [True, True, False, False, False, False]
+    assert [choice.value for choice in built.options[3].choices or ()] == ["low", "normal", "high"]
+    assert built.options[4].autocomplete is True
     assert built.options[0].description_localizations[DE].startswith("Wann")
     deadlines = typing.cast("hikari.api.SlashCommandBuilder", await deadline.Deadline.as_command_builder(EN, provider))
     assert [option.name for option in deadlines.options] == ["due", "what", "note", "priority", "list", "public_ack"]
@@ -396,23 +437,23 @@ async def test_a_private_confirmation_names_the_list(hub: FakeHub) -> None:
     assert "-# Work" in discord.replied(ctx)[1]
 
     ctx = discord.command()
-    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, public=False)
+    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, priority=None, list_=None, public=False)
     assert "-# Inbox" in discord.replied(ctx)[1]
 
     ctx = discord.command()
-    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, public=True)
+    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, priority=None, list_=None, public=True)
     assert "Inbox" not in discord.replied(ctx)[1]
 
     hub.their_lists[MIA] = ()
     ctx = discord.command()
-    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, public=False)
+    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, priority=None, list_=None, public=False)
     assert "-#" not in discord.replied(ctx)[1]
 
 
 async def test_in_a_dm_with_the_bot_a_public_confirmation_is_the_private_one(hub: FakeHub) -> None:
     alone = hikari.ApplicationContextType.BOT_DM
     ctx = discord.command(where=alone)
-    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, public=True)
+    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, priority=None, list_=None, public=True)
     hidden, text = discord.replied(ctx)
     assert hidden is True
     assert "todo.example.com/items/" in text
@@ -426,7 +467,7 @@ async def test_in_a_dm_with_the_bot_a_public_confirmation_is_the_private_one(hub
 
 async def test_between_two_people_a_public_confirmation_stays_public(hub: FakeHub) -> None:
     ctx = discord.command(where=hikari.ApplicationContextType.PRIVATE_CHANNEL)
-    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, public=True)
+    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, priority=None, list_=None, public=True)
     assert discord.replied(ctx)[0] is False
 
 
@@ -445,7 +486,9 @@ async def test_a_hub_that_takes_its_time_makes_remind_ask_discord_to_wait(
 ) -> None:
     go = discord.slow(monkeypatch, hub, "add")
     ctx = discord.command()
-    running = asyncio.create_task(remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, public=False))
+    running = asyncio.create_task(
+        remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, priority=None, list_=None, public=False)
+    )
     await discord.until(lambda: ctx.defer.await_count == 1)
     ctx.defer.assert_awaited_once_with(ephemeral=True)
     ctx.respond.assert_not_called()
@@ -462,7 +505,9 @@ async def test_a_slow_public_confirmation_resolves_the_private_wait_first_and_th
 ) -> None:
     go = discord.slow(monkeypatch, hub, "add")
     ctx = discord.command()
-    running = asyncio.create_task(remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, public=True))
+    running = asyncio.create_task(
+        remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, priority=None, list_=None, public=True)
+    )
     await discord.until(lambda: ctx.defer.await_count == 1)
     ctx.defer.assert_awaited_once_with(ephemeral=True)
     go.set()
@@ -530,7 +575,9 @@ async def test_a_slow_hub_that_then_refuses_is_still_answered(hub: FakeHub, monk
     hub.fail["add"] = plsremind.ServerError(500, "boom", "no")
     go = discord.slow(monkeypatch, hub, "add")
     ctx = discord.command()
-    running = asyncio.create_task(remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, public=False))
+    running = asyncio.create_task(
+        remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, priority=None, list_=None, public=False)
+    )
     await discord.until(lambda: ctx.defer.await_count == 1)
     go.set()
     await running
@@ -539,7 +586,7 @@ async def test_a_slow_hub_that_then_refuses_is_still_answered(hub: FakeHub, monk
 
 async def test_a_hub_that_answers_at_once_needs_no_waiting(hub: FakeHub) -> None:
     ctx = discord.command()
-    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, public=False)
+    await remind.remind(ctx, the(hub), when="2h", what="Laundry", note=None, priority=None, list_=None, public=False)
     await done.done(ctx, the(hub), item=things.uid(1002))
     ctx.defer.assert_not_called()
 
