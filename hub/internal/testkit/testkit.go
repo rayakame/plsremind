@@ -60,7 +60,11 @@ var (
 // Main starts one PostgreSQL container for the whole test binary.
 func Main(m *testing.M) {
 	ctx := context.Background()
-	container, err := postgres.Run(ctx, "postgres:18-alpine",
+	image := os.Getenv("PLSREMIND_TEST_POSTGRES")
+	if image == "" {
+		image = "postgres:18-alpine"
+	}
+	container, err := postgres.Run(ctx, image,
 		postgres.WithUsername("plsremind"),
 		postgres.WithPassword("plsremind"),
 		postgres.WithDatabase("postgres"),

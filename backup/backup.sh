@@ -2,7 +2,7 @@
 # Backs up a plsremind instance when it starts and then once a day, or just once with the argument "once": the
 # database with pg_dump and the given SQLite files, each encrypted with age before it is uploaded to an S3 bucket.
 set -eu
-# busybox ash, the image's sh, has pipefail.
+# dash, the image's sh, has pipefail.
 # shellcheck disable=SC3040
 set -o pipefail
 
