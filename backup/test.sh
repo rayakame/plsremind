@@ -5,7 +5,7 @@ set -euo pipefail
 
 image=${IMAGE:-plsremind-backup:candidate}
 victoriametrics=victoriametrics/victoria-metrics:v1.156.0@sha256:da8a90ac0912f16589be2b96a6441a2fca4bca415c83783d972d92e3b5b66970
-postgres=postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+postgres=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
 run=backup-test-$$
 work=$(mktemp -d)
 cleanup() {
@@ -74,21 +74,21 @@ bot=$(grep '/discord\.db\.age$' <<< "$objects") || fail "no encrypted bot databa
 grep -qx "$(dirname "$dump")/complete" <<< "$objects" || fail "a whole run is not marked complete"
 
 fetch() { docker run --rm -v "$run-store:/store:ro" --entrypoint cat "$image" "$1"; }
-fetch "$dump" | head -c 64 | grep -aq 'age-encryption.org' || fail "the dump is not age-encrypted"
+grep -aq 'age-encryption.org' <<< "$(fetch "$dump" | head -c 64)" || fail "the dump is not age-encrypted"
 fetch "$dump" > "$work/dump.age"
 tool age-keygen > "$work/other.txt" 2>/dev/null
 chmod 0644 "$work/other.txt"
 if docker run --rm -v "$work:/work" --entrypoint age "$image" -d -i /work/other.txt /work/dump.age >/dev/null 2>&1; then
   fail "the dump decrypts with another key"
 fi
-docker run --rm -v "$work:/work" --entrypoint sh "$image" -c \
-  'age -d -i /work/key.txt -o /tmp/dump /work/dump.age && pg_restore --data-only --table reminders -f - /tmp/dump' |
-  grep -q 'water the plants' || fail "the dump does not restore the table"
+restored=$(docker run --rm -v "$work:/work" --entrypoint sh "$image" -c \
+  'age -d -i /work/key.txt -o /tmp/dump /work/dump.age && pg_restore --data-only --table reminders -f - /tmp/dump')
+grep -q 'water the plants' <<< "$restored" || fail "the dump does not restore the table"
 
 fetch "$bot" > "$work/bot.age"
-docker run --rm -v "$work:/work" --entrypoint sh "$image" -c \
-  'age -d -i /work/key.txt -o /tmp/bot.db /work/bot.age && sqlite3 /tmp/bot.db "SELECT prefix FROM settings"' |
-  grep -qx '!' || fail "the bot database does not restore"
+restored=$(docker run --rm -v "$work:/work" --entrypoint sh "$image" -c \
+  'age -d -i /work/key.txt -o /tmp/bot.db /work/bot.age && sqlite3 /tmp/bot.db "SELECT prefix FROM settings"')
+grep -qx '!' <<< "$restored" || fail "the bot database does not restore"
 
 for _ in $(seq 1 20); do
   value=$(docker run --rm --network "$run" --entrypoint curl "$image" -fsS \
@@ -139,7 +139,7 @@ if docker run --rm "${settings[@]}" -v "$run-data:/data" -e BACKUP_SQLITE=/data/
   fail "a SQLite file that does not exist was backed up"
 fi
 grep -q /data/discrod.db "$work/err" || fail "a missing SQLite file is not named: $(cat "$work/err")"
-docker run --rm -v "$run-data:/data" --entrypoint ls "$image" /data | grep -q discrod &&
+grep -q discrod <<< "$(docker run --rm -v "$run-data:/data" --entrypoint ls "$image" /data)" &&
   fail "a missing SQLite file was created"
 
 if docker run --rm "${settings[@]}" -e BACKUP_SQLITE="/data/discord.db /other/discord.db" "$image" once \
@@ -158,7 +158,7 @@ grep -q plsremind.dump "$work/err" || fail "the clash with the dump is not named
 docker run --rm -v "$run-data:/data" --entrypoint sqlite3 "$image" "/data/bot's.db" "CREATE TABLE t (x)" >/dev/null
 docker run --rm "${settings[@]}" -v "$run-data:/data" -e BACKUP_SQLITE="/data/bot's.db" "$image" once >/dev/null 2>&1 ||
   fail "a SQLite file with an apostrophe in its name was not backed up"
-docker run --rm -v "$run-store:/store:ro" --entrypoint find "$image" /store/backups -name "bot's.db.age" | grep -q . ||
+grep -q . <<< "$(docker run --rm -v "$run-store:/store:ro" --entrypoint find "$image" /store/backups -name "bot's.db.age")" ||
   fail "the file with an apostrophe in its name did not arrive"
 
 if docker run --rm "${settings[@]}" -e PGDATABASE=missing "$image" once >"$work/out" 2>&1; then

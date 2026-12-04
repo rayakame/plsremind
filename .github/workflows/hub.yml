@@ -32,6 +32,13 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["18", "19"]
+    name: test (postgres ${{ matrix.postgres }})
+    env:
+      PLSREMIND_TEST_POSTGRES: postgres:${{ matrix.postgres }}-alpine
     defaults:
       run:
         working-directory: hub

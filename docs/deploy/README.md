@@ -26,7 +26,7 @@ Both run for amd64 and arm64. How you run them is up to you; these are the ways 
   Kubernetes, set it to that yourself.
 - **A secret key.** `PLSREMIND_SECRET_KEY`, 32 random bytes, base64 encoded, for example from
   `openssl rand -base64 32`. Keep it with your backups.
-- **PostgreSQL 18**, as in the deploy files, with a password of your own in
+- **PostgreSQL 18 or 19**; the deploy files use 18. A password of your own goes in
   `POSTGRES_PASSWORD`, for example from `openssl rand -hex 24`.
 - **One hub.** It updates the database when it starts, and two hubs must never do that at the
   same time.
