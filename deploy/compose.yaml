@@ -1,6 +1,6 @@
 services:
   hub:
-    image: ghcr.io/rayakame/plsremind:0.2
+    image: ghcr.io/rayakame/plsremind:0.3
     restart: unless-stopped
     depends_on:
       db:
@@ -46,7 +46,7 @@ services:
   # The Discord bot. It only starts with discord in COMPOSE_PROFILES, or with --profile discord.
   discord:
     profiles: ["discord"]
-    image: ghcr.io/rayakame/plsremind-discord:0.2
+    image: ghcr.io/rayakame/plsremind-discord:0.3
     restart: unless-stopped
     # A message on its way to Discord gets up to ten seconds to be sent and recorded.
     stop_grace_period: 20s
