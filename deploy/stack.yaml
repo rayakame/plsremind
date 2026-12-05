@@ -2,7 +2,7 @@
 # Swarm has no start order; the hub and the bot end while what they need is not there yet, and are started again.
 services:
   hub:
-    image: ghcr.io/rayakame/plsremind:0.2
+    image: ghcr.io/rayakame/plsremind:0.3
     environment:
       # The password travels separately so that it may contain any character.
       PLSREMIND_DATABASE_URL: postgres://plsremind@db:5432/plsremind?sslmode=disable
@@ -60,7 +60,7 @@ services:
 
   # The Discord bot. Without one, delete this service.
   discord:
-    image: ghcr.io/rayakame/plsremind-discord:0.2
+    image: ghcr.io/rayakame/plsremind-discord:0.3
     # A message on its way to Discord gets up to ten seconds to be sent and recorded.
     stop_grace_period: 20s
     environment:
