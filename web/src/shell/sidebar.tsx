@@ -51,8 +51,10 @@ export function Sidebar(props: { open: boolean; onNavigate: () => void }) {
       <div className="grow" />
       {link(routes.done, t("nav.done"))}
       {link(routes.settings(), t("nav.settings"), undefined, path.startsWith("/settings"))}
-      <div className="between">
-        <span className="label">{profile.displayName}</span>
+      <div className="between who">
+        <span className="label name" title={profile.displayName}>
+          {profile.displayName}
+        </span>
         <Button variant="ghost" onClick={() => void guard(session.signOut())}>
           {t("nav.signOut")}
         </Button>
