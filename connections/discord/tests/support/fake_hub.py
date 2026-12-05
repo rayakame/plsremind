@@ -134,6 +134,7 @@ class FakeHub(Hub):
         priority: plsremind.Priority | None = None,
         due_at: datetime.datetime | None = None,
         due_date: datetime.date | None = None,
+        reminder_override: plsremind.ReminderOverride | None = None,
         origin: int | None = None,
     ) -> plsremind.Item:
         self._called(
@@ -145,6 +146,7 @@ class FakeHub(Hub):
             priority=priority,
             due_at=due_at,
             due_date=due_date,
+            reminder_override=reminder_override,
             origin=origin,
         )
         self._made += 1

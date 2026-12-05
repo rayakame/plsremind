@@ -120,6 +120,8 @@ async def test_a_message_becomes_an_item_with_a_reminder_and_the_way_back(made: 
     (reminded,) = made.hub.named("remind")
     tomorrow = (NOW + datetime.timedelta(days=1)).replace(hour=9, minute=0)
     assert reminded["at"] == tomorrow
+    assert added["due_at"] == tomorrow
+    assert added["reminder_override"] == plsremind.ReminderOverride(mode=plsremind.OverrideMode.OFF)
     kind, hidden, text = discord.answer(event.interaction)
     assert (kind, hidden) == (CREATE, True)
     assert f"Ich erinnere dich <t:{int(tomorrow.timestamp())}:F>: **Call Ben**" in text

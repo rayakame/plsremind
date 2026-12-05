@@ -10,6 +10,7 @@ import hikari
 import plsremind
 import pytest
 
+from plsremind_discord import actions
 from plsremind_discord import bot as bot_module
 from plsremind_discord import hub as hub_
 from plsremind_discord.clock import Clock
@@ -319,6 +320,23 @@ async def test_an_edit_sets_the_deadline_the_way_it_was_meant(running: Running) 
 
     cleared = await hub.edit(mia.id, item.id, title="Report 3", due=None, note=None)
     assert (cleared.due_at, cleared.due_date) == (None, None)
+
+
+async def test_remind_me_is_due_then_and_reminds_only_then_and_when_snoozed(running: Running) -> None:
+    mia, hub = running.mia, running.hub
+    at = now().replace(microsecond=0) + datetime.timedelta(days=2)
+    item = await actions.remind_me(hub, mia.id, title="Laundry", note="", at=at)
+    stored = await mia.rest.get_item(item.id)
+    assert stored.due_at == at
+    assert stored.reminder_override == plsremind.ReminderOverride(mode=plsremind.OverrideMode.OFF)
+    schedule = await mia.rest.get_item_schedule(item.id)
+    assert [(entry.kind, entry.fire_at) for entry in schedule] == [(plsremind.ReminderKind.MANUAL, at)]
+
+    later = at + datetime.timedelta(days=3)
+    await hub.remind(mia.id, item.id, later)
+    schedule = await mia.rest.get_item_schedule(item.id)
+    assert [entry.fire_at for entry in schedule] == [at, later]
+    assert (await mia.rest.get_item(item.id)).due_at == at
 
 
 async def test_an_item_of_someone_else_cannot_be_reached_through_a_user(kit: kit_.Kit, running: Running) -> None:
