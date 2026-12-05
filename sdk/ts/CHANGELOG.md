@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/rayakame/plsremind/compare/sdk-ts-v0.2.0...sdk-ts-v0.3.0) (2026-12-05)
+
+
+### Features
+
+* link a privacy policy from the dashboard, and add plsremind.com's ([#37](https://github.com/rayakame/plsremind/issues/37)) ([dfde5e9](https://github.com/rayakame/plsremind/commit/dfde5e9a57918ef8705b886f8cfe69e4da83f5c4))
+
 ## [0.2.0](https://github.com/rayakame/plsremind/compare/sdk-ts-v0.1.0...sdk-ts-v0.2.0) (2026-12-02)
 
 
