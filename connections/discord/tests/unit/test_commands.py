@@ -106,7 +106,8 @@ async def test_remind_makes_an_item_and_a_reminder_and_says_so_in_private(hub: F
     )
     (added,) = hub.named("add")
     assert (added["user"], added["title"], added["note"]) == (MIA, "Laundry", "the white one")
-    assert added["due_at"] is None
+    assert added["due_at"] == NOW + 2 * HOUR
+    assert added["reminder_override"] == plsremind.ReminderOverride(mode=plsremind.OverrideMode.OFF)
     assert hub.named("remind")[0]["at"] == NOW + 2 * HOUR
     hidden, text = discord.replied(ctx)
     assert hidden is True

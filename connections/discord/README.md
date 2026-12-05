@@ -5,8 +5,8 @@ and lets you deal with them there:
 
 - A reminder arrives with three things to do: mark the item done, be reminded again later,
   or open it in the dashboard. Completing it elsewhere updates the message.
-- `/remind when what` reminds you once at a time of your choosing, optionally in a list and
-  with a priority.
+- `/remind when what` adds an item due at a time of your choosing and reminds you then, and
+  only then, not by your reminder plan; optionally in a list and with a priority.
 - `/deadline due what` adds an item with a deadline. You are reminded as your reminder plan
   for its priority says.
 - `/todos` shows what is open, with a page for each item: its steps, its next reminder,

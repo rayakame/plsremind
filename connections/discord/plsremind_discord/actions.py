@@ -18,8 +18,17 @@ async def remind_me(
     list_id: plsremind.ID | None = None,
     priority: plsremind.Priority | None = None,
 ) -> plsremind.Item:
-    """Make an item without a deadline and one reminder for it. If the reminder fails, the item goes again."""
-    item = await hub.add(user, title=title, note=note, list_id=list_id, priority=priority)
+    """Make an item due at `at` that reminds only then, not by its plan. If the reminder fails, the item goes again."""
+    # The plan's nagging after the deadline would also outrun every snooze, so only own reminders fire.
+    item = await hub.add(
+        user,
+        title=title,
+        note=note,
+        list_id=list_id,
+        priority=priority,
+        due_at=at,
+        reminder_override=plsremind.ReminderOverride(mode=plsremind.OverrideMode.OFF),
+    )
     try:
         await hub.remind(user, item.id, at)
     except BaseException:

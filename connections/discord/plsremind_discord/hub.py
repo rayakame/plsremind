@@ -158,9 +158,17 @@ class Hub:
         priority: plsremind.Priority | None = None,
         due_at: datetime.datetime | None = None,
         due_date: datetime.date | None = None,
+        reminder_override: plsremind.ReminderOverride | None = None,
         origin: int | None = None,
     ) -> plsremind.Item:
-        given = {"note": note or None, "list_id": list_id, "priority": priority, "due_at": due_at, "due_date": due_date}
+        given = {
+            "note": note or None,
+            "list_id": list_id,
+            "priority": priority,
+            "due_at": due_at,
+            "due_date": due_date,
+            "reminder_override": reminder_override,
+        }
         fields: dict[str, typing.Any] = {name: value for name, value in given.items() if value is not None}
         rest = self.client.rest
         made, heard = await self._written(
