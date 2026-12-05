@@ -70,13 +70,14 @@ def test_the_state_follows_the_item_as_it_is_now(item: plsremind.Item | None, ex
     assert common.state_of(item, NOW) == expected
 
 
-def test_the_fixed_times_to_snooze_to() -> None:
-    assert common.snooze_at("15m", NOW, BERLIN) == NOW + datetime.timedelta(minutes=15)
+def test_each_choice_snoozes_by_its_span_from_now() -> None:
     assert common.snooze_at("1h", NOW, BERLIN) == NOW + HOUR
-    assert common.snooze_at("evening", NOW, BERLIN) == NOW.replace(hour=20, minute=0)
-    assert common.snooze_at("morning", NOW, BERLIN) == (NOW + datetime.timedelta(days=1)).replace(hour=8, minute=0)
+    assert common.snooze_at("3h", NOW, BERLIN) == NOW + 3 * HOUR
+    assert common.snooze_at("1d", NOW, BERLIN) == NOW + datetime.timedelta(days=1)
+    assert common.snooze_at("3d", NOW, BERLIN) == NOW + datetime.timedelta(days=3)
+    assert common.snooze_at("1w", NOW, BERLIN) == NOW + datetime.timedelta(days=7)
+    assert common.snooze_at("1d", NOW.astimezone(datetime.UTC), BERLIN) == NOW + datetime.timedelta(days=1)
     assert common.snooze_at("custom", NOW, BERLIN) is None
-    assert common.snooze_at("evening", NOW.astimezone(datetime.UTC), BERLIN) == NOW.replace(hour=20, minute=0)
 
 
 @pytest.mark.parametrize(
@@ -102,25 +103,36 @@ def test_a_short_snooze_counts_time_that_passes_when_the_clocks_change(now: date
     assert snoozed("15m", instant) == instant + datetime.timedelta(minutes=15)
 
 
-def test_the_morning_after_a_clock_change_is_still_eight() -> None:
-    before = datetime.datetime(2027, 3, 27, 22, 0, tzinfo=BERLIN)
-    morning = common.snooze_at("morning", before, BERLIN)
-    assert morning is not None
-    assert morning.isoformat() == "2027-03-28T08:00:00+02:00"
+def test_a_message_from_before_the_choices_changed_still_snoozes_by_its_own() -> None:
+    assert common.snooze_at("15m", NOW, BERLIN) == NOW + datetime.timedelta(minutes=15)
+    assert common.snooze_at("evening", NOW, BERLIN) == NOW.replace(hour=20, minute=0)
+    assert common.snooze_at("morning", NOW, BERLIN) == (NOW + datetime.timedelta(days=1)).replace(hour=8, minute=0)
 
 
-def test_a_choice_whose_time_has_passed_is_not_offered() -> None:
-    afternoon = [option.value for option in common.snooze_options(seen(things.item()))]
-    assert afternoon == ["15m", "1h", "evening", "morning", "custom"]
-    night = seen(things.item(), now=NOW.replace(hour=20, minute=30))
-    assert [option.value for option in common.snooze_options(night)] == ["15m", "1h", "morning", "custom"]
-    assert common.snooze_options(night)[-1].label == "Eigene Zeit ..."
+def test_days_away_keep_the_time_of_day_across_a_clock_change() -> None:
+    before = datetime.datetime(2027, 3, 27, 14, 30, tzinfo=BERLIN)
+    for choice, expected in [
+        ("1d", "2027-03-28T14:30:00+02:00"),
+        ("3d", "2027-03-30T14:30:00+02:00"),
+        ("1w", "2027-04-03T14:30:00+02:00"),
+    ]:
+        at = common.snooze_at(choice, before, BERLIN)
+        assert at is not None
+        assert at.isoformat() == expected
+
+
+def test_every_choice_is_offered_at_any_time_of_day() -> None:
+    expected = ["1h", "3h", "1d", "3d", "1w", "custom"]
+    for hour in (0, 9, 20, 23):
+        shown = seen(things.item(), now=NOW.replace(hour=hour, minute=30))
+        assert [option.value for option in common.snooze_options(shown)] == expected
+    assert common.snooze_options(seen(things.item()))[-1].label == "Eigene Zeit ..."
 
 
 def test_in_the_hour_the_clocks_show_twice_a_short_snooze_is_still_offered() -> None:
     first = datetime.datetime(2026, 10, 25, 2, 50, tzinfo=BERLIN)
     offered = [option.value for option in common.snooze_options(seen(things.item(), now=first))]
-    assert offered[:2] == ["15m", "1h"]
+    assert offered[:2] == ["1h", "3h"]
 
 
 @pytest.mark.parametrize(

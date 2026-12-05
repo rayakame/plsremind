@@ -45,17 +45,20 @@ msgstr "To the message"
 msgid "snooze.placeholder"
 msgstr "Remind me later"
 
-msgid "snooze.15m"
-msgstr "In 15 minutes"
-
 msgid "snooze.1h"
 msgstr "In 1 hour"
 
-msgid "snooze.evening"
-msgstr "This evening (20:00)"
+msgid "snooze.3h"
+msgstr "In 3 hours"
 
-msgid "snooze.morning"
-msgstr "Tomorrow morning (08:00)"
+msgid "snooze.1d"
+msgstr "In a day"
+
+msgid "snooze.3d"
+msgstr "In 3 days"
+
+msgid "snooze.1w"
+msgstr "In a week"
 
 msgid "snooze.custom"
 msgstr "Another time ..."
