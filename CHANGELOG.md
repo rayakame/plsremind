@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/rayakame/plsremind/compare/v0.2.0...v0.3.0) (2026-12-05)
+
+
+### Features
+
+* **discord:** give /remind an optional list and priority ([#41](https://github.com/rayakame/plsremind/issues/41)) ([9a63b10](https://github.com/rayakame/plsremind/commit/9a63b10067544d604ca8201cef1990233e232096))
+* **discord:** make /remind items due at their time, reminding only then ([#44](https://github.com/rayakame/plsremind/issues/44)) ([2f51ec8](https://github.com/rayakame/plsremind/commit/2f51ec83b80185122c02e0c0b9af3a0ba14dcc3c))
+* **discord:** snooze from an hour up to a week ([#43](https://github.com/rayakame/plsremind/issues/43)) ([9ce8d07](https://github.com/rayakame/plsremind/commit/9ce8d076acf34c4739a4fd7bf8fca4e0355df90b))
+* link a privacy policy from the dashboard, and add plsremind.com's ([#37](https://github.com/rayakame/plsremind/issues/37)) ([dfde5e9](https://github.com/rayakame/plsremind/commit/dfde5e9a57918ef8705b886f8cfe69e4da83f5c4))
+
+
+### Bug Fixes
+
+* **web:** keep the name in the navigation level with signing out ([#42](https://github.com/rayakame/plsremind/issues/42)) ([66eb067](https://github.com/rayakame/plsremind/commit/66eb0672a663e9f1a3d263f2e64c1901ddd888a2))
+
 ## [0.2.0](https://github.com/rayakame/plsremind/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 
