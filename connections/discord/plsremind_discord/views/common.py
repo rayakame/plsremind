@@ -25,7 +25,14 @@ DONE: typing.Final = 0x248046
 TITLE_SHOWN: typing.Final = 300
 LIST_SHOWN: typing.Final = 100
 CUSTOM: typing.Final = "custom"
-SNOOZE: typing.Final = ("15m", "1h", "evening", "morning", CUSTOM)
+SNOOZE: typing.Final = ("1h", "3h", "1d", "3d", "1w", CUSTOM)
+# 15m, evening and morning are no longer offered, but messages sent before still carry them.
+_HOURS: typing.Final = {
+    "15m": datetime.timedelta(minutes=15),
+    "1h": datetime.timedelta(hours=1),
+    "3h": datetime.timedelta(hours=3),
+}
+_DAYS: typing.Final = {"1d": 1, "3d": 3, "1w": 7}
 _EVENING: typing.Final = datetime.time(20, 0)
 _MORNING: typing.Final = datetime.time(8, 0)
 _UTC: typing.Final = zoneinfo.ZoneInfo("UTC")
@@ -235,15 +242,15 @@ def _facts(view: Shown, item: plsremind.Item) -> list[str]:
 def snooze_at(choice: str, now: datetime.datetime, zone: zoneinfo.ZoneInfo) -> datetime.datetime | None:
     # Reckoned in UTC: within one zone, datetimes add up and compare by what the clock shows.
     instant = now.astimezone(datetime.UTC)
-    today = instant.astimezone(zone).date()
-    if choice == "15m":
-        return (instant + datetime.timedelta(minutes=15)).astimezone(zone)
-    if choice == "1h":
-        return (instant + datetime.timedelta(hours=1)).astimezone(zone)
+    local = instant.astimezone(zone)
+    if choice in _HOURS:
+        return (instant + _HOURS[choice]).astimezone(zone)
+    if choice in _DAYS:
+        return _wall(local.date() + datetime.timedelta(days=_DAYS[choice]), local.time(), zone)
     if choice == "evening":
-        return _wall(today, _EVENING, zone)
+        return _wall(local.date(), _EVENING, zone)
     if choice == "morning":
-        return _wall(today + datetime.timedelta(days=1), _MORNING, zone)
+        return _wall(local.date() + datetime.timedelta(days=1), _MORNING, zone)
     return None
 
 
